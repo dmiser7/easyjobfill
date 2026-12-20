@@ -70,7 +70,9 @@ secrets_status() {
 }
 
 ping_ok() {
-  curl -s --max-time 10 "${HEALTH_URL}" 2>/dev/null | grep -q 'OK'
+  local out
+  out="$(curl -s --max-time 10 "${HEALTH_URL}" 2>/dev/null || true)"
+  [[ "${out}" == *OK* ]]
 }
 
 stop_wildfly() {
@@ -145,7 +147,9 @@ case "${ACTION}" in
     if [ -f "${STAGED_EAR}" ]; then
       log "New build: $(stat -c '%s bytes' "${STAGED_EAR}"), class version: $(class_version "${STAGED_EAR}")"
     fi
-    log "Deployment markers: $(ls "${DEPLOY_DIR}" | grep "${EAR_NAME}\." | tr '\n' ' ')"
+    markers=""
+    for f in "${LIVE_EAR}".*; do [ -e "${f}" ] && markers+="$(basename "${f}") "; done
+    log "Deployment markers: ${markers:-none}"
     log "Secrets file ${ENV_FILE}:"
     if [ -f "${ENV_FILE}" ]; then
       log "  permissions: $(stat -c '%U:%G %a' "${ENV_FILE}")"
