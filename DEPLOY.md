@@ -38,3 +38,17 @@ Settings > Secrets and variables > Actions > Secrets:
 | `DEPLOY_USER` | `root` (what the existing scripts use) |
 | `DEPLOY_SSH_KEY` | Private key of a key pair made only for GitHub deploys |
 | `DEPLOY_KNOWN_HOSTS` | Output of `ssh-keyscan -t ed25519 <server-ip>` |
+
+# Deploying the backend
+
+The Java backend (`backend/`) deploys to WildFly with `.github/workflows/deploy-backend.yml`.
+It is manual only: GitHub > **Actions** > **Deploy backend** > **Run workflow**:
+
+- **check**: builds the backend and reports the server's Java version, the running
+  build, and which secrets are set (names only). Changes nothing that is running.
+- **deploy**: backs up the running build, installs the new one, restarts WildFly,
+  checks `/api/ping/check_if_server_is_alive`, and rolls back automatically if it fails.
+- **rollback**: restores the previous build.
+
+Backups (newest 5): `/home/default/deploy-backups/backend/`.
+Secrets: `/etc/easyjobfill/backend.env` (see SECRETS.md).

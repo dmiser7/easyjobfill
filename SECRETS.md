@@ -7,9 +7,11 @@ repository. Keep them on the server and in a password manager.
 
 The backend reads these with `Secrets.get(...)` (see
 `backend/ejb/src/main/java/com/easyjobfill/backend/base/Secrets.java`).
-Set them for the WildFly process on the server (for example in
-`/opt/wildfly/bin/standalone.conf` or the systemd service file) before
-deploying a build made from this repository.
+On the server they live in `/etc/easyjobfill/backend.env` (owner `root:default`,
+mode `640`), one line each, for example `export EJF_STRIPE_API_SECRET='sk_live_...'`.
+The "Deploy backend" GitHub Action adds a line to `/opt/wildfly/bin/standalone.conf`
+that loads this file when WildFly starts, and refuses to deploy if any are missing.
+After changing a value, run "Deploy backend" (deploy) or restart WildFly so it is picked up.
 
 | Variable | Used for |
 |---|---|

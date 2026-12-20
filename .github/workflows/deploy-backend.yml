@@ -1,0 +1,100 @@
+name: Deploy backend
+
+# Builds the Java backend (backend/) and deploys it to WildFly on the Vultr server.
+# Manual only: Actions tab > "Deploy backend" > Run workflow, then pick
+#   check     build the backend, upload it, and report versions and which secrets
+#             are set on the server. Changes nothing that is running.
+#   deploy    back up the running backend, install the new build, restart WildFly,
+#             check the API answers, and roll back automatically if it doesn't
+#   rollback  restore the previous backend build
+#
+# Uses the same secrets as "Deploy website" (DEPLOY_HOST, DEPLOY_USER,
+# DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS). The backend's own passwords and keys
+# live on the server in /etc/easyjobfill/backend.env (see SECRETS.md).
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "What to do"
+        required: true
+        default: check
+        type: choice
+        options:
+          - check
+          - deploy
+          - rollback
+      java:
+        description: "Java version to build with"
+        required: true
+        default: "11"
+        type: choice
+        options:
+          - "11"
+          - "17"
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    env:
+      ACTION: ${{ inputs.action }}
+      EAR: backend/build/libs/backend-1.0-SNAPSHOT.ear
+      STAGING: /home/default/deploy-staging/backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java
+        if: env.ACTION != 'rollback'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java }}
+          cache: gradle
+
+      - name: Build the backend
+        if: env.ACTION != 'rollback'
+        working-directory: backend
+        run: |
+          ./gradlew --no-daemon build -x test
+          ls -l build/libs/
+
+      - name: Set up SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -t ed25519 "$DEPLOY_HOST" > ~/.ssh/known_hosts
+          fi
+
+      - name: Upload the new build to a staging folder on the server
+        if: env.ACTION != 'rollback'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$STAGING'"
+          rsync -z --no-owner --no-group -e "ssh -i $HOME/.ssh/deploy_key" \
+            "$EAR" "$DEPLOY_USER@$DEPLOY_HOST:$STAGING/"
+
+      - name: Run ${{ env.ACTION }} on the server
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
+            "bash -s -- '$ACTION'" < .github/scripts/server-backend.sh
+
+      - name: Clean up
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
