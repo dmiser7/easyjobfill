@@ -1,0 +1,4 @@
+
+# Allows searching through previous commands by prefix in the terminal.
+"\e[A": history-search-backward
+"\e[B": history-search-forward

@@ -1,0 +1,20 @@
+---
+import type { NavProps } from '.';
+import DesktopMenu from './DesktopMenu.astro';
+import MobileMenu from './MobileMenu.astro';
+
+const navProps: NavProps = Astro.props as NavProps;
+---
+
+<style>
+	@reference '@/styles/global.css';
+
+	nav {
+		@apply absolute top-0 z-30 w-full pl-6 pr-6 pt-2;
+	}
+</style>
+
+<nav>
+	<DesktopMenu {...navProps} />
+	<MobileMenu {...navProps} />
+</nav>

@@ -1,0 +1,50 @@
+{
+	"extends": ["astro/tsconfigs/strict", "astro-compress/tsconfig"],
+	"include": [
+		"./src/**/*.ts",
+		"./src/**/*.astro",
+		"./src/assets/**/*",
+		"./src/**/*.d.ts",
+		".astro/types.d.ts",
+		"astro.config.ts",
+		"package.json",
+		".lintstagedrc.json",
+	],
+	"exclude": [
+		"./dist/**/*",
+		"./node_modules/**/*",
+		"*.js",
+		"./.netlify/**/*",
+		"./packages/**/*"
+	],
+	"globals": [
+		"Astro"
+	],
+	"compilerOptions": {
+		"rootDir": ".",
+		"baseUrl": ".",
+		"types": ["bun-types"],
+		"paths": {
+			"@/*": [
+				"src/*"
+			],
+			"@/sections/*": [
+				"src/components/sections/*"
+			],
+			"@/widgets/*": [
+				"src/components/widgets/*"
+			],
+			"@/icons/*": [
+				"src/components/icons/*"
+			],
+			"@/images/*": [
+				"src/assets/images/*"
+			]
+		},
+		"plugins": [
+			{
+				"name": "@astrojs/ts-plugin"
+			}
+		]
+	}
+}

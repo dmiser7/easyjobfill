@@ -1,0 +1,86 @@
+# 
+# File:
+#   bashrc
+# 
+
+readonly LINUX_USER_NAME='default'
+readonly REMOTE_SERVER_DATA_DIR="/home/${LINUX_USER_NAME}/remote-server-data"
+source "${REMOTE_SERVER_DATA_DIR}/startup-constants"
+# We need to specify version variables for applications in bashrc to overwrite any
+# system version variables that may exist. But note, we can't make the readonly because
+# this .bashrc file is used for multiple users and when you su to another user, the
+# variables of the .bashrc of the previous user will still remain.
+# WILDFLY_VERSION='17.0.1.Final' 
+# export POSTGRES_VERSION='15'
+
+# === User variables =============================
+
+remoteserverdata="${REMOTE_SERVER_DATA_DIR}"
+
+# === Environment =============================
+
+#[Shell·opts]
+set -o notify                          # notify of completed background jobs
+shopt -s autocd                        # automatically prepend cd when entering just a path
+shopt -s cdspell                       # autocorrect cd mispellings
+shopt -s checkwinsize                  # sends the resize signal after each command to prevent overlapping text
+shopt -s cmdhist                       # save multi-line command in history for easy re-editing
+shopt -s dotglob                       # include dotfiles in filename expansions
+#shopt -s extglob                      # enable extended pattern matching (see #Pattern-Matching at www.gnu.org)
+shopt -s histappend                    # append to instead of overwrite history file
+shopt -s histverify                    # edit history command before editing (see http://www.thegeekstuff.com/2011/08/bash-history-expansion/)
+shopt -s histreedit                    # re-edit history substitution if it failed
+shopt -s nocaseglob                    # case-insensitive file matching when using filename expansions
+shopt -s nullglob                      # filename expansion returns a null string if file is not found
+shopt -s no_empty_cmd_completion       # do not autocomplete when line is empty
+# Theses options cause the "stty: 'standard input': Inappropriate ioctl for device" error
+# when running ssh commands.
+# stty -ctlecho                          # turn off control character echoing
+# stty -ixon                             # disable ctrl+s from freezing the terminal
+
+#[Environment-variables]
+export EDITOR=/usr/bin/vim
+
+#[Shell·configuration]
+# Set the terminal to vt100 to give it cabapilities like the Backspace and Tab buttons.
+export TERM=vt100
+white="$(tput setaf 7)"; black="$(tput setaf 0)"; gray="$(tput setaf 8)"
+red='\e[0;31m'; lghtRed='\e[0;91m'; blue='\e[0;34m'; lghtBlue='\033[0;36m'
+termTextColor="$white"
+TITLEBAR='\[\e]0;\u@\h: \w\a\]'
+# PS1Initial="$TITLEBAR\[$gray\]\[$res$gray\]\u@\h\[$res$gray\] \W \[$res$gray\]"
+# PS1Final="\[$res$white\]# \[$res$termTextColor\]"
+# export PS1="${PS1Initial}${PS1Final}"
+PS1="${TITLEBAR}\
+[\u@\h:\W]\
+\$ "
+unset lghtBlue white gray red blue
+
+# Make the Tab button cycle through options in the terminal.
+bind '"\t":menu-complete'
+
+# === Shell utilities =============================
+
+alias ha='history -a'
+
+# ====== File management ==================================
+
+ff() { [ "$#" -gt 1 ] && local d="${2}" || local d='.'; local out="$(find \
+  "${d}" -type f -name "*${1}*")"; [ -n "${out}" ] && echo "${out}"; }           # ff: recursively find and list one or more files; $1: file name; $2: directory to search from (optional; default is current)
+fl() { [ "$#" -gt 1 ] && local d="${2}" || local d='.'; local out="$(find \
+  "${d}" -type l -name "*${1}*")"; [ -n "${out}" ] && echo "${out}"; }           # fl: recursively find and list one or more links; $1: link name; $2: directory to search from (optional; default is current)
+fd() { [ "$#" -gt 1 ] && local d="${2}" || local d='.'; local out="$(find \
+  "${d}" -type d -name "*${1}*")"; [ -n "${out}" ] && echo "${out}"; }           # fd: recursively find and list one or more directories; $1: directory name; $2: directory to search from (optional; default is current)
+cdff() { [ "$#" -gt 1 ] && local d="${2}" || local d='.'; cd "$(find "${d}" \
+  -type f -name "*${1}*" -exec sh -c 'echo "${1%/*}"; kill "$PPID"' sh {} \;)" \
+; }                                                                              # cdff: find a file recursively and cd to its directory; $1: file name; $2: directory (optional; default is current)
+cdfd() { [ "$#" -gt 1 ] && local d="${2}" || local d='.'; cd $(find "${d}" \
+  -type d -name "*${1}*" -print -quit); }                                        # cdfd: find a directory recursively and cd to it; $1: directory name; $2: directory (optional; default is current)
+
+# === Networking =============================
+
+# General
+alias myip='curl ipinfo.io'
+
+# Ports
+killproconport() { sudo kill -9 "$(fuser "${1}"/tcp 2>/dev/null | tr -d '[:space:]')"; }

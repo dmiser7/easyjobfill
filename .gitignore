@@ -1,0 +1,39 @@
+# Dependencies and build output
+node_modules/
+.next/
+out/
+dist/
+build/
+.expo/
+.gradle/
+backend/**/build/
+*.ear
+*.war
+*.log
+
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+*_id_ed25519*
+*service-account*.json
+ssl-users.properties
+stripe_backup_code.txt
+ssh-data/
+
+# Large design source files
+*.xcf
+home/assets/app-store-screenshots/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,64 @@
+---
+import montserrat400 from '@fontsource/montserrat/files/montserrat-latin-400-normal.woff2';
+import montserrat600 from '@fontsource/montserrat/files/montserrat-latin-600-normal.woff2';
+import montserrat700 from '@fontsource/montserrat/files/montserrat-latin-700-normal.woff2';
+import Footer from '../../components/sections/Footer/index.astro';
+import Nav from '../../components/sections/Nav/index.astro';
+import footer from '../../data/footer';
+import nav from '../../data/nav';
+import '@/styles/global.css';
+import { Head } from 'astro-capo';
+import './style.css';
+
+const { title = 'easyJOBFILL' } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+	<Head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<link
+			rel="preload"
+			as="font"
+			type="font/woff2"
+			href={montserrat400}
+			crossorigin
+		/>
+		<link
+			rel="preload"
+			as="font"
+			type="font/woff2"
+			href={montserrat600}
+			crossorigin
+		/>
+		<link
+			rel="preload"
+			as="font"
+			type="font/woff2"
+			href={montserrat700}
+			crossorigin
+		/>
+		<link rel="canonical" href="https://easyjobfill.com/" />
+		<link rel="icon" href="/favicon.ico" type="image/x-icon" />
+		<link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16" />
+		<link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
+		<link
+			rel="apple-touch-icon.png"
+			href="/apple-touch-icon.png"
+			type="image/png"
+			sizes="180x180"
+		/>
+		<meta name="generator" content={Astro.generator} />
+		<title>{title}</title>
+		<meta
+			name="description"
+			content="Streamline your hiring with easyJOBFILL — a cost-effective recruitment platform connecting companies with top talent through a vast network of expert recruiters. Fast, flexible, and affordable with fees from just 13% of salary."
+		/>
+	</Head>
+	<body>
+		<Nav {...nav} />
+		<slot />
+		<Footer {...footer} />
+	</body>
+</html>

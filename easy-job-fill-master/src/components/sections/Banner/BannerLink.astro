@@ -1,0 +1,30 @@
+---
+import DomPurify from 'isomorphic-dompurify';
+import type { ButtonLink } from '../../../types/ButtonLink';
+import Label from '../../widgets/Label/index.astro';
+
+interface Props extends ButtonLink {
+	variant?: 'primary' | 'secondary';
+}
+
+const { href, target, text, variant = 'primary' }: Props = Astro.props as Props;
+const safeText = DomPurify.sanitize(text);
+---
+
+<style>
+	@reference '@/styles/global.css';
+
+	.banner-link {
+		@apply text-base md:text-lg w-full font-semibold block text-center;
+	}
+</style>
+
+<Label color={variant === 'primary' ? 'action' : 'outline-brand'} display="block">
+	{
+		href ? (
+			<a {href} {target} class="banner-link" set:html={safeText} />
+		) : (
+			<span class="banner-link" set:html={safeText} />
+		)
+	}
+</Label>

@@ -1,0 +1,97 @@
+---
+import { Image } from 'astro:assets';
+import DomPurify from 'isomorphic-dompurify';
+import type { SolutionsForYourGrowthTileProps } from '.';
+
+const { img, title, points, btn }: SolutionsForYourGrowthTileProps =
+	Astro.props as SolutionsForYourGrowthTileProps;
+
+const safePoints = points.map((p: string) => DomPurify.sanitize(p));
+---
+
+<style>
+	@reference '@/styles/global.css';
+
+	.wrapper {
+		@apply max-w-[420px] mx-auto md:mx-2 lg:mx-3 w-full bg-white rounded-2xl overflow-hidden flex flex-col transition-all duration-200;
+		box-shadow: var(--easy-job-fill-shadow-sm);
+
+		&:hover {
+			box-shadow: var(--easy-job-fill-shadow-lg);
+			transform: translateY(-4px);
+		}
+	}
+
+	.solution-tile {
+		@apply text-center flex flex-col h-full;
+	}
+
+	.solution-img {
+		@apply m-0;
+		img {
+			@apply w-full h-auto block;
+		}
+	}
+
+	h3 {
+		@apply font-semibold text-xl md:text-2xl text-center px-6 pt-6 pb-2;
+		color: var(--easy-job-fill-brand);
+	}
+
+	.solution-points {
+		@apply px-6 pb-6 flex-grow;
+
+		ol {
+			@apply list-none space-y-3 text-left;
+		}
+
+		li {
+			@apply flex flex-row gap-3 text-base leading-relaxed;
+			color: var(--easy-job-fill-text-secondary);
+
+			strong {
+				@apply font-semibold;
+				color: var(--easy-job-fill-brand);
+			}
+
+			.number {
+				@apply flex-shrink-0 font-semibold text-base;
+				color: var(--easy-job-fill-accent-dark);
+			}
+
+			.body {
+				@apply flex-1 text-left;
+			}
+		}
+	}
+</style>
+
+<div class="wrapper">
+	<div class="solution-tile">
+		<div class="solution-img">
+			<Image
+				loading="lazy"
+				src={img}
+				alt={`Solution ${title}`}
+				densities={[1.5, 2]}
+				width={400}
+				quality={72}
+				format="webp"
+			/>
+		</div>
+		<h3>{title}</h3>
+		<div class="solution-points">
+			<ol>
+				{
+					// @ts-ignore
+					safePoints.map((point: string, index: number) => (
+						<li>
+							<span class="number">{`${index + 1}.`}</span>
+							<span class="body" set:html={point} />
+						</li>
+					))
+				}
+			</ol>
+		</div>
+	</div>
+</div>

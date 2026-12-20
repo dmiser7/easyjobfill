@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# 
+# File:
+#     killproconport
+# 
+# Description:
+#     Kill a process running on a port
+# 
+
+if [ $# -eq 0 ]; then
+	echo 'killproconport: invalid number of arguments; port number required' 1>&2
+	exit 1
+elif [[ ! "${1}" =~ ^[0-9]+$ ]]; then
+	echo 'killproconport: first argument invalid; must be a number' 1>&2
+	exit 1
+fi
+
+processId="$(fuser "${1}"/tcp 2>/dev/null | tr -d '[:space:]')"
+
+if [ -n "${processId}" ]; then
+	sudo kill -9 "${processId}"
+fi

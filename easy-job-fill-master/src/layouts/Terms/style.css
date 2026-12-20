@@ -1,0 +1,16 @@
+body {
+	font-family: Arial, sans-serif;
+	line-height: 1.6;
+	margin: 40px;
+	max-width: 800px;
+}
+h2 {
+	margin-top: 30px;
+}
+p,
+li {
+	margin-bottom: 10px;
+}
+ul {
+	padding-left: 20px;
+}

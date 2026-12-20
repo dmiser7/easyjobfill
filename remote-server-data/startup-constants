@@ -1,0 +1,24 @@
+# 
+# File:
+#   startup-constants
+# 
+# Description:
+#   Constants that are sourced in the bashrc files for every user on the server
+# 
+
+readonly APP_NAME='easyjobfill'
+
+# Note: LINUX_USER_NAME and REMOTE_SERVER_DATA_DIR are defined in each .bashrc as they
+#       need to be.
+
+readonly WILDFLY_VERSION='17.0.1.Final'
+export JBOSS_HOME='/opt/wildfly'
+export POSTGRES_VERSION='15'
+export POSTGRES_HOME='/var/lib/postgresql'
+ # Note: The PostgreSQL version number might change.
+export PGDATA="${POSTGRES_HOME}/${POSTGRES_VERSION}/main"
+
+readonly DATABASE_NAME="${APP_NAME}_main"
+readonly DATABASE_USER_ADMIN_NAME='admin'
+readonly DATABASE_USER_PUBLIC_NAME="${APP_NAME}_public"
+readonly DATABASE_USER_PUBLIC_PASSWORD="${EJF_DB_PUBLIC_PASSWORD:-}"

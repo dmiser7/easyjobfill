@@ -1,0 +1,32 @@
+---
+import '@/styles/global.css';
+import Banner from '../components/sections/Banner/index.astro';
+import HiringShouldBeEasy from '../components/sections/HiringShouldBeEasy/index.astro';
+import JoinNow from '../components/sections/JoinNow/index.astro';
+import OurTeam from '../components/sections/OurTeam/index.astro';
+import RedefiningRecruitment from '../components/sections/RedefiningRecruitment/index.astro';
+import SolutionsForYourGrowth from '../components/sections/SolutionsForYourGrowth/index.astro';
+import TheEasyJobFillAdvantage from '../components/sections/TheEasyJobFillAdvantage/index.astro';
+import ScrollToTop from '../components/widgets/ScrollToTop.astro';
+import banner from '../data/banner';
+import hiringShouldBeEasy from '../data/hiringShouldBeEasy';
+import joinNowProps from '../data/joinNow';
+import ourTeamProps from '../data/ourTeam';
+import redefiningRecruitment from '../data/redefiningRecruitment';
+import solutionsDesignedForGrowth from '../data/solutionsDesignedForGrowth';
+import theEasyJobFillAdvantage from '../data/theEasyJobFillAdvantage';
+import Layout from '../layouts/Page/index.astro';
+---
+
+<Layout title="easyJOBFILL | Recruitment Simplified">
+	<Banner {...banner} />
+	<section class="blue">
+		<HiringShouldBeEasy {...hiringShouldBeEasy} />
+		<SolutionsForYourGrowth {...solutionsDesignedForGrowth} />
+	</section>
+	<TheEasyJobFillAdvantage {...theEasyJobFillAdvantage} />
+	<RedefiningRecruitment {...redefiningRecruitment} />
+	<OurTeam {...ourTeamProps} />
+	<JoinNow {...joinNowProps} />
+	<ScrollToTop href="#home" />
+</Layout>

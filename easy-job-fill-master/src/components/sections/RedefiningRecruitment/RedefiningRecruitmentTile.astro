@@ -1,0 +1,60 @@
+---
+import { Image } from 'astro:assets';
+import type { RedefiningRecruitmentTileProps } from '.';
+
+const { img, title, description }: RedefiningRecruitmentTileProps =
+	Astro.props as RedefiningRecruitmentTileProps;
+---
+
+<style>
+	@reference '@/styles/global.css';
+
+	.tile {
+		@apply bg-white rounded-2xl overflow-hidden flex flex-col h-full max-w-[400px] mx-auto transition-all duration-200;
+		box-shadow: var(--easy-job-fill-shadow-md);
+
+		&:hover {
+			transform: translateY(-4px);
+			box-shadow: var(--easy-job-fill-shadow-lg);
+		}
+	}
+
+	.tile-img {
+		@apply w-full;
+		img {
+			@apply w-full h-auto block;
+		}
+	}
+
+	.tile-body {
+		@apply px-6 py-6 flex flex-col items-center text-center flex-grow;
+	}
+
+	h3 {
+		@apply font-semibold text-xl md:text-2xl mb-2;
+		color: var(--easy-job-fill-brand);
+	}
+
+	.description {
+		@apply text-base md:text-lg text-center;
+		color: var(--easy-job-fill-text-secondary);
+	}
+</style>
+
+<div class="tile">
+	<div class="tile-img">
+		<Image
+			src={img}
+			loading="lazy"
+			alt={`Redefining Recruitment - ${title}`}
+			densities={[1.5, 2]}
+			width={400}
+			quality={72}
+			format="webp"
+		/>
+	</div>
+	<div class="tile-body">
+		<h3>{title}</h3>
+		<p class="description">{description}</p>
+	</div>
+</div>

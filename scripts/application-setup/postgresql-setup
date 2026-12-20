@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# 
+# File:
+#   postgres-setup
+# 
+# Description:
+#   The PostgreSQL set up script for Places
+# 
+# Usage:
+#   postgresql-setup <database_name> <database_user_name> <database_user_password>
+#       <path_to_sql_database_files>
+# 
+# Option:
+#   -d    run the development environment set up
+# 
+
+# Enable a test set up. This enable minimal set up of the database and is used
+# when needing to test the database.
+readonly ENABLE_TEST_SET_UP=false
+
+while getopts :d OPT; do
+  case "${OPT}" in
+    d) OPT_DEVELOPMENT_SET_UP=true
+       ;;
+  esac
+done
+shift $((OPTIND - 1))
+
+# ============================================
+#   Create the utility functions
+# ============================================
+
+# Execute and print the path of the SQL file.
+# Usage:
+#   executeAndPrintSqlFilePath <database_name> <path_to_sql_file>
+executeAndPrintSqlFilePath() {
+  echo "    <BASE_DIR>/${3}"
+  psql --quiet -v ON_ERROR_STOP=1 -U postgres -d "${1}" -f "${2}/${3}" >/dev/null
+}
+
+# ============================================
+#   Terminate any pre-existing connections
+# ============================================
+
+# All pre-existing connections to the database must be terminated for the
+# database to be set up.
+
+echo '   Terminating pre-existing connections...'
+# The SELECT statement here cannot be continued on a newline as for some reason
+# the command fails if it does.
+selcStmt='SELECT pg_terminate_backend(pg_stat_activity.pid) FROM'
+selcStmt+=' pg_stat_activity WHERE pid <> pg_backend_pid();'
+psql -d "${1}" -c "${selcStmt}" &>/dev/null
+
+# ============================================
+#   Set up the database
+# ============================================
+
+# Files that PostgreSQL accesses from within itself (commands running) need to be
+# placed in a directory that it can access them, so we need to create a directory
+# for its external setup files.
+postgresqlExternalFilesDir='/tmp/postgresql-setup'
+mkdir -p "${postgresqlExternalFilesDir}"
+cp /home/ajb/easyjobfill/postgresql/schemas/files/sample-resume.pdf "${postgresqlExternalFilesDir}"
+
+# ============================================
+#   Set up the database
+# ============================================
+
+echo -e '   Creating roles...'
+if [ -n "${3}" ]; then
+    psql -d "${1}" -c "CREATE USER ${2} WITH PASSWORD '${3}'"
+else
+    psql -d "${1}" -c "CREATE USER ${2}"
+fi
+# Create the PostgreSQL root user just so the root user can execute psql
+# commands.
+psql -d "${1}" -c 'CREATE USER root'
+
+echo -e '   Creating database...'
+dropdb --if-exists "${1}" 2>/dev/null
+createdb "${1}" --template='template_main'
+psql -d "${1}" -f "${4}/initialize-database.sql" --quiet
+
+# ============================================
+#   Create the tables
+# ============================================
+
+echo -e '   Creating tables...\n'
+executeAndPrintSqlFilePath "${1}" "${4}" schemas/configuration_entities/create-tables.sql
+executeAndPrintSqlFilePath "${1}" "${4}" schemas/users/create-tables.sql
+# Note: The authentication schema must be created after the users schema is
+# created because it depends on it.
+executeAndPrintSqlFilePath "${1}" "${4}" schemas/authentication/create-tables.sql
+executeAndPrintSqlFilePath "${1}" "${4}" schemas/verification/create-tables.sql
+executeAndPrintSqlFilePath "${1}" "${4}" schemas/files/create-tables.sql
+executeAndPrintSqlFilePath "${1}" "${4}" schemas/companies/create-tables.sql
+executeAndPrintSqlFilePath "${1}" "${4}" schemas/jobs/create-tables.sql
+executeAndPrintSqlFilePath "${1}" "${4}" schemas/candidates/create-tables.sql
+executeAndPrintSqlFilePath "${1}" "${4}" schemas/messages/create-tables.sql
+
+# ============================================
+#   Initialize the tables
+# ============================================
+
+echo -e '\n   Initializing tables...\n'
+executeAndPrintSqlFilePath "${1}" "${4}" schemas/configuration_entities/initialization/regulations.sql
+executeAndPrintSqlFilePath "${1}" "${4}" schemas/configuration_entities/initialization/resource-validation.sql
+executeAndPrintSqlFilePath "${1}" "${4}" schemas/users/initialize-tables.sql
+executeAndPrintSqlFilePath "${1}" "${4}" schemas/files/dev-initialize-tables.sql
+executeAndPrintSqlFilePath "${1}" "${4}" schemas/companies/dev-initialize-tables.sql
+executeAndPrintSqlFilePath "${1}" "${4}" schemas/jobs/dev-initialize-tables.sql
+executeAndPrintSqlFilePath "${1}" "${4}" schemas/candidates/dev-initialize-tables.sql
+executeAndPrintSqlFilePath "${1}" "${4}" schemas/messages/dev-initialize-tables.sql
+
+# ============================================
+#   Configure the database
+# ============================================
+
+echo -e '\n   Configuring database...'
+psql -d "${1}" -f "${4}"/configure-database.sql --quiet
+
+echo -e '   Set up complete'
+

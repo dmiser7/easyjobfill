@@ -1,0 +1,47 @@
+---
+import ChevronUpIcon from '../icons/ChevronUpIcon.astro';
+
+const { href } = Astro.props;
+---
+
+<a class="scroll-to-top" {href}>
+	<ChevronUpIcon height={30} width={30} class="scroll-to-top-icon" />
+</a>
+
+<style>
+	@reference '@/styles/global.css';
+
+	:global(.scroll-to-top-icon) {
+		@apply w-[25px] h-[25px] sm:w-[30px] sm:h-[30px];
+	}
+
+	a {
+		@apply invisible opacity-0 fixed bottom-5 right-5 md:bottom-8 md:right-8 z-20 decoration-0 rounded p-2 border-white border-[1px];
+		background-color: var(--easy-job-fill-blue);
+		transition:
+			visibility 0.2s,
+			opacity 0.2s ease-in-out;
+
+		svg {
+			stroke: white;
+		}
+
+		&.show {
+			@apply visible opacity-100;
+		}
+	}
+</style>
+
+<script>
+	const showToTopHandler = () => {
+		if (window.scrollY > 10) {
+			document.querySelector('.scroll-to-top')?.classList.add('show');
+			return;
+		}
+		document.querySelector('.scroll-to-top')?.classList.remove('show');
+	};
+
+	document.addEventListener('DOMContentLoaded', showToTopHandler);
+	document.addEventListener('scrollend', showToTopHandler);
+	document.addEventListener('touchend', showToTopHandler);
+</script>

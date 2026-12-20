@@ -1,0 +1,33 @@
+---
+import DomPurify from 'isomorphic-dompurify';
+import Label from '../../widgets/Label/index.astro';
+import PageSection from '../../widgets/PageSection.astro';
+import type { HiringShouldBeEasyProps, IamButton } from '.';
+
+const { heading, subheading }: HiringShouldBeEasyProps =
+	Astro.props as HiringShouldBeEasyProps;
+---
+
+<style>
+	@reference '@/styles/global.css';
+
+	.content {
+		@apply pl-5 pr-5 md:pl-10 md:pr-10 lg:pl-20 lg:pr-20;
+		text-align: center;
+	}
+
+	h2 {
+		@apply text-4xl font-bold mb-6 mt-12;
+	}
+
+	p {
+		@apply text-3xl text-center;
+	}
+</style>
+
+<PageSection id="about" isSection={false}>
+	<div class="content">
+		<h2>{heading}</h2>
+		<p>{subheading}</p>
+	</div>
+</PageSection>

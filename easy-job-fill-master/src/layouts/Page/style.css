@@ -1,0 +1,84 @@
+@import '@fontsource/montserrat/latin-400.css';
+@import '@fontsource/montserrat/latin-600.css';
+@import '@fontsource/montserrat/latin-700.css';
+@reference "@/styles/global.css";
+
+* {
+	@apply m-0
+		box-border
+		antialiased;
+	font-family: 'Montserrat', sans-serif;
+}
+
+section {
+	border: none;
+	border-image: none;
+}
+
+/* Navy "blue" sections (full-bleed). The old design alternated white/navy
+   stripes; with the modernized palette the navy reads stronger so we use
+   it more deliberately. */
+section.blue {
+	@apply text-white;
+	background-color: var(--easy-job-fill-brand);
+}
+
+/* "white" sections now use a soft off-white surface so cards inside can
+   visually lift, matching the dashboard's page-bg treatment. */
+section.white {
+	background-color: var(--easy-job-fill-surface);
+	color: var(--easy-job-fill-brand);
+}
+
+html {
+	@apply m-0 h-full w-full scroll-smooth;
+	font-size: 16px;
+}
+
+body {
+	@apply h-full leading-relaxed;
+	font-family: 'Montserrat', sans-serif;
+	color: var(--easy-job-fill-brand);
+
+	&.no-scroll {
+		overflow-y: hidden;
+	}
+}
+
+/* Headings: mixed case (not uppercase), tighter tracking, modern hierarchy. */
+h1 {
+	@apply font-bold text-5xl md:text-6xl text-center leading-tight;
+	letter-spacing: -0.02em;
+}
+
+h2 {
+	@apply font-bold text-3xl md:text-4xl text-center leading-tight;
+	letter-spacing: -0.015em;
+}
+
+h3 {
+	@apply font-semibold text-xl md:text-2xl text-center leading-snug;
+	letter-spacing: -0.01em;
+}
+
+h4 {
+	@apply font-semibold text-lg md:text-xl text-center leading-snug;
+}
+
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+span,
+a {
+	font-family: 'Montserrat', sans-serif;
+}
+
+/* Body text defaults: left-aligned, comfortable size. Sections can override
+   with text-center on their containers when needed. */
+p {
+	@apply text-base md:text-lg leading-relaxed;
+}

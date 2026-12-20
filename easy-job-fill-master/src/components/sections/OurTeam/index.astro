@@ -1,0 +1,35 @@
+---
+import PageSection from '../../widgets/PageSection.astro';
+import type { OurTeamProps, TeamMemberProps } from '.';
+import TeamMember from './TeamMember.astro';
+
+const { heading, teamMembers } = Astro.props as OurTeamProps;
+---
+
+<style>
+	@reference '@/styles/global.css';
+
+	.content {
+		@apply pl-6 pr-6 text-center;
+	}
+
+	.team-members {
+		@apply grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-14 mt-4 mb-4;
+	}
+
+	h2 {
+		@apply mb-4;
+	}
+</style>
+
+<PageSection id="team" class="white">
+	<div class="content">
+		<h2>{heading}</h2>
+		<div class="team-members">
+			{
+				// @ts-ignore
+				teamMembers.map((teamMember) => <TeamMember {...teamMember} />)
+			}
+		</div>
+	</div>
+</PageSection>

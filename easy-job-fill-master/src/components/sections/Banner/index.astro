@@ -1,0 +1,99 @@
+---
+import { Image } from 'astro:assets';
+import DomPurify from 'isomorphic-dompurify';
+import type { ButtonLink } from '../../../types/ButtonLink';
+import type { BannerProps } from '.';
+import BannerLink from './BannerLink.astro';
+
+const { bannerImg, headingText, btns }: BannerProps =
+	Astro.props as BannerProps;
+
+const safeHeadingText = DomPurify.sanitize(headingText);
+---
+
+<style>
+	@reference '@/styles/global.css';
+
+	.banner {
+		@apply relative bg-white;
+
+		.img-wrapper {
+			@apply h-[420px] md:h-[520px] lg:h-[600px] xl:h-[640px] w-full overflow-hidden relative;
+			img {
+				@apply w-full h-full object-cover;
+			}
+
+			/* Soft gradient overlay so the hero text on the right has a readable
+			   ground, especially on busy photographs. */
+			&::after {
+				content: '';
+				@apply absolute inset-0 pointer-events-none;
+				background: linear-gradient(
+					90deg,
+					rgba(255, 255, 255, 0) 0%,
+					rgba(255, 255, 255, 0) 35%,
+					rgba(255, 255, 255, 0.85) 75%,
+					rgba(255, 255, 255, 0.95) 100%
+				);
+			}
+		}
+
+		.content {
+			@apply absolute z-20 right-6 md:right-12 lg:right-20 top-1/2 -translate-y-1/2 max-w-[440px] text-right;
+
+			h1 {
+				@apply font-bold leading-[1.05] text-right text-4xl md:text-5xl lg:text-6xl;
+				color: var(--easy-job-fill-brand);
+				letter-spacing: -0.02em;
+			}
+
+			.tagline {
+				@apply text-base md:text-lg mt-4 text-right;
+				color: var(--easy-job-fill-text-secondary);
+			}
+
+			.btns {
+				@apply mt-8 flex flex-col gap-3 items-stretch;
+			}
+
+			.banner-btn {
+				@apply block;
+			}
+		}
+	}
+</style>
+
+<section id="home" class="banner">
+	<div class="content">
+		<h1 set:html={safeHeadingText} />
+		<p class="tagline">
+			Lower fees, no retainers, and a network of expert recruiters — connect
+			employers and talent in a smarter way.
+		</p>
+		<div class="btns">
+			{
+				// @ts-ignore
+				btns.map((btn: ButtonLink, index: number) => (
+					<div class="banner-btn">
+						<BannerLink
+							{...btn}
+							variant={index === 0 ? 'primary' : 'secondary'}
+						/>
+					</div>
+				))
+			}
+		</div>
+	</div>
+	<div class="img-wrapper">
+		<Image
+			src={bannerImg}
+			alt="Easy Job Fill - Simplified Recruitment"
+			sizes="(max-width: 375px) 320px,(max-width: 540px) 375px,(max-width: 768px) 540px,(max-width: 1440px) 768px, (max-width: 2560px) 1440px, 2560px"
+			priority
+			layout="constrained"
+			fit="cover"
+			quality={72}
+			format="webp"
+		/>
+	</div>
+</section>

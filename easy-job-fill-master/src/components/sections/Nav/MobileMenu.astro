@@ -1,0 +1,189 @@
+---
+import { Image } from 'astro:assets';
+import CloseIcon from '../../icons/CloseIcon.astro';
+import MenuIcon from '../../icons/MenuIcon.astro';
+import type { NavProps } from '.';
+
+const {
+	logo,
+	links = [],
+	iStoreBtn,
+	playStoreBtn,
+}: NavProps = Astro.props as NavProps;
+---
+
+<div class="mobile-nav closed">
+	<div class="nav-logo">
+		<Image
+			src={logo}
+			alt="EasyJobFill"
+			priority
+			densities={[1.5, 2]}
+			width={150}
+			quality={72}
+			format="webp"
+		/>
+	</div>
+	<div class="menu">
+		<button class="close-btn" aria-label="Close Navigation Menu">
+			<CloseIcon height={30} width={30} />
+		</button>
+		<div class="nav-links">
+			{
+				// @ts-ignore
+				links.map(({ href, target, text }, index) => (
+					<Fragment>
+						<a class="nav-link " {href} {target}>
+							{text}
+						</a>
+						{index !== links.length - 1 && <hr />}
+					</Fragment>
+				))
+			}
+		</div>
+		<div class="apps">
+			<a href={iStoreBtn.href} target="_blank">
+				<Image
+					src={iStoreBtn.img}
+					alt="EasyJOBFILL on the App Store"
+					densities={[1.5, 2]}
+					height={40}
+					quality={72}
+					format="webp"
+				/>
+			</a>
+			<a href={playStoreBtn.href} target="_blank">
+				<Image
+					src={playStoreBtn.img}
+					alt="EasyJOBFILL on the PlayStore"
+					densities={[1.5, 2]}
+					height={40}
+					quality={72}
+					format="webp"
+				/>
+			</a>
+		</div>
+	</div>
+	<div class="overlay"></div>
+	<button class="menu-btn" aria-label="Open Navigation Menu">
+		<MenuIcon height={30} width={30} />
+	</button>
+</div>
+
+<style>
+	@reference '@/styles/global.css';
+
+	.nav-logo {
+		@apply absolute left-5 top-3 w-[125px] sm:w-[150px];
+	}
+
+	.overlay,
+	.close-btn,
+	.menu-btn {
+		&:hover {
+			cursor: pointer;
+		}
+	}
+
+	.close-btn {
+		@apply absolute top-5 right-5 md:top-8 md:right-8 z-30;
+	}
+
+	.overlay {
+		@apply block fixed w-[100vw] h-[100vh] bg-gray-950 opacity-70 z-[5] left-0 top-0;
+	}
+
+	.menu {
+		@apply block fixed top-0 right-0 w-[90vw] max-w-[500px] h-auto pl-8 pt-8 text-center bg-white z-20;
+		.close-btn {
+			@apply text-white rounded fill-white;
+			background-color: var(--easy-job-fill-blue);
+		}
+	}
+
+	.nav-links,
+	.apps {
+		@apply mr-[75px] sm:mr-[85px];
+	}
+
+	.apps {
+		@apply mt-6 text-left;
+
+		a {
+			@apply inline-block mb-4;
+			color: var(--easy-job-fill-blue);
+
+			&:first-child {
+				@apply mr-8;
+			}
+		}
+	}
+
+	:global(.menu-icon) {
+		@apply w-[25px] h-[25px] sm:w-[30px] sm:h-[30px];
+	}
+
+	.menu-btn {
+		@apply hidden absolute top-5 right-5 md:top-8 md:right-8 z-30 rounded fill-white p-2;
+		background-color: var(--easy-job-fill-blue);
+	}
+
+	.mobile-nav {
+		@apply block md:hidden;
+
+		.nav-link {
+			@apply block font-semibold text-2xl text-left leading-[5rem] transition-colors duration-150;
+			color: var(--easy-job-fill-brand);
+
+			&:hover {
+				color: var(--easy-job-fill-action);
+			}
+		}
+
+		hr {
+			@apply border-0;
+			border-top: 1px solid var(--easy-job-fill-border);
+		}
+
+		&.closed {
+			.menu,
+			.overlay,
+			.close-btn {
+				@apply hidden;
+			}
+			.menu-btn {
+				@apply block;
+			}
+		}
+	}
+</style>
+
+<script>
+	import { $menuOpen, isMenuOpen, openMenu, closeMenu } from '@/store/menu';
+
+	document.addEventListener('DOMContentLoaded', () => {
+		document
+			.querySelector('.mobile-nav .menu-btn')
+			?.addEventListener('click', openMenu);
+		document
+			.querySelector('.mobile-nav .close-btn')
+			?.addEventListener('click', closeMenu);
+		document
+			.querySelector('.mobile-nav .overlay')
+			?.addEventListener('click', closeMenu);
+		// Close when a link isn't opening in a new tab
+		document
+			.querySelectorAll('.mobile-nav a:not([target="_blank"])')
+			?.forEach((elem) => elem?.addEventListener('click', closeMenu));
+
+		$menuOpen.subscribe(() => {
+			if (isMenuOpen()) {
+				document.querySelector('.mobile-nav')?.classList.remove('closed');
+				document.querySelector('body')?.classList.add('no-scroll');
+				return;
+			}
+			document.querySelector('.mobile-nav')?.classList.add('closed');
+			document.querySelector('body')?.classList.remove('no-scroll');
+		});
+	});
+</script>

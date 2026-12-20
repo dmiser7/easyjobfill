@@ -1,0 +1,13 @@
+
+# 
+# =====================================================
+#   Prepended by "all" users bashrc file
+# =====================================================
+# 
+# File:
+#   bashrc (root user)
+# 
+
+# Cannot automatically log in as a different user because then SSH execute commands fail
+# (although sshing still works).
+#su postgres

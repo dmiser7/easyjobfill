@@ -1,0 +1,71 @@
+---
+import { Image } from 'astro:assets';
+import type { TeamMemberProps } from '.';
+
+const { img, name, position, description }: TeamMemberProps =
+	Astro.props as TeamMemberProps;
+---
+
+<style>
+	@reference '@/styles/global.css';
+
+	.wrapper {
+		@apply bg-white rounded-2xl p-6 md:p-7 max-w-[400px] mx-auto md:mx-0 text-center flex flex-col h-full transition-all duration-200;
+		box-shadow: var(--easy-job-fill-shadow-sm);
+
+		&:hover {
+			transform: translateY(-4px);
+			box-shadow: var(--easy-job-fill-shadow-lg);
+		}
+	}
+
+	.team-member-img {
+		@apply w-[160px] h-[160px] mx-auto mb-5 rounded-full overflow-hidden;
+		box-shadow: var(--easy-job-fill-shadow-sm);
+
+		img {
+			@apply w-full h-full object-cover;
+		}
+	}
+
+	.headings-wrapper {
+		@apply mb-3;
+	}
+
+	h3 {
+		@apply text-xl font-semibold text-center leading-tight;
+		color: var(--easy-job-fill-brand);
+	}
+
+	h3.secondary {
+		@apply text-sm font-medium uppercase mt-1;
+		color: var(--easy-job-fill-accent-dark);
+		letter-spacing: 0.05em;
+	}
+
+	p {
+		@apply text-base leading-relaxed text-center;
+		color: var(--easy-job-fill-text-secondary);
+	}
+</style>
+
+<div class="wrapper">
+	<div class="team-member-img">
+		<Image
+			loading="lazy"
+			src={img}
+			alt={`${name} - ${position}`}
+			sizes="(max-width: 375px) 160px, 160px"
+			layout="constrained"
+			densities={[1.5, 2]}
+			width={250}
+			quality={72}
+			format="webp"
+		/>
+	</div>
+	<div class="headings-wrapper">
+		<h3>{name}</h3>
+		<h3 class="secondary">{position}</h3>
+	</div>
+	<p>{description}</p>
+</div>

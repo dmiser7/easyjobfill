@@ -1,0 +1,126 @@
+---
+import type { LabelProps } from '.';
+
+const {
+	color = 'white',
+	class: className = '',
+	'class:list': classes = [],
+	display,
+}: LabelProps = Astro.props as LabelProps;
+
+if (display === 'block') {
+	classes.push('block');
+} else if (display === 'inline') {
+	classes.push('inline');
+} else if (display === 'inline-block') {
+	classes.push('inline-block');
+}
+---
+
+<style>
+	@reference "@/styles/global.css";
+
+	span {
+		@apply inline-block px-5 py-3 rounded-lg font-semibold transition-all duration-150;
+		box-shadow: var(--easy-job-fill-shadow-sm);
+
+		&:hover {
+			box-shadow: var(--easy-job-fill-shadow-md);
+			transform: translateY(-1px);
+		}
+
+		/* Primary action — bright blue, white text. Use as the main CTA. */
+		&.action {
+			background-color: var(--easy-job-fill-action);
+			color: white;
+
+			&:hover {
+				background-color: var(--easy-job-fill-action-hover);
+			}
+		}
+
+		/* Warm accent — teal, white text. Use sparingly for highlights. */
+		&.accent {
+			background-color: var(--easy-job-fill-accent);
+			color: white;
+
+			&:hover {
+				background-color: var(--easy-job-fill-accent-dark);
+			}
+		}
+
+		/* Outlined on light surfaces — transparent fill, brand border, brand text. */
+		&.outline-brand {
+			background-color: transparent;
+			color: var(--easy-job-fill-brand);
+			border: 2px solid var(--easy-job-fill-brand);
+			box-shadow: none;
+
+			&:hover {
+				background-color: var(--easy-job-fill-brand);
+				color: white;
+			}
+		}
+
+		/* Outlined on dark surfaces — transparent fill, white border, white text. */
+		&.outline-white {
+			background-color: transparent;
+			color: white;
+			border: 2px solid rgba(255, 255, 255, 0.7);
+			box-shadow: none;
+
+			&:hover {
+				background-color: white;
+				color: var(--easy-job-fill-brand);
+			}
+		}
+
+		/* Legacy variants — kept for back-compat with sections that haven't migrated. */
+		&.white {
+			@apply bg-white;
+			color: var(--easy-job-fill-brand);
+
+			&:hover {
+				background-color: var(--easy-job-fill-surface-strong);
+			}
+		}
+
+		&.blue {
+			@apply text-white;
+			background-color: var(--easy-job-fill-brand);
+
+			&:hover {
+				background-color: #2a4494;
+			}
+		}
+
+		&.grey {
+			background-color: white;
+			color: var(--easy-job-fill-brand);
+			border: 1px solid var(--easy-job-fill-border);
+			box-shadow: none;
+
+			&:hover {
+				background-color: var(--easy-job-fill-surface-strong);
+				border-color: var(--easy-job-fill-brand);
+			}
+		}
+
+		/* Display modes (block/inline/inline-block) override the default inline-block. */
+		&.block {
+			@apply block;
+		}
+
+		&.inline {
+			@apply inline;
+		}
+
+		&.inline-block {
+			@apply inline-block;
+		}
+	}
+</style>
+
+<span class:list={[className, color, ...classes]}>
+	<slot />
+</span>

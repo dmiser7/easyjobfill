@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1015167501444",
+    "project_id": "easyjobfill",
+    "storage_bucket": "easyjobfill.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1015167501444:android:b88fd4fa96af800ba02ed1",
+        "android_client_info": {
+          "package_name": "com.easyjobfill.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBnEmYZTl1SAfFZVAM_ic5XP8zh2XatT5Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

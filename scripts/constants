@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# 
+# File:
+#   constants
+# 
+# Description:
+#   Constants for scripts in this directory
+# 
+
+# ============================================
+#   Project main paths
+# ============================================
+
+CURRENT_WORKING_DIRECTORY="$(cd -- "$(dirname "$0")" >/dev/null 2>&1 ; pwd -P)"
+readonly PROJECT_ROOT_DIRECTORY="${CURRENT_WORKING_DIRECTORY%'/scripts'*}"
+readonly PROJECT_SCRIPTS_DIRECTORY="${PROJECT_ROOT_DIRECTORY}/scripts"
+readonly PROJECT_SERVER_DATA_DIRECTORY="${PROJECT_ROOT_DIRECTORY}/remote-server-data"
+readonly PROJECT_SERVER_DATA_APPLICATION_COMPONENTS_DIRECTORY="${PROJECT_SERVER_DATA_DIRECTORY}/application-components"
+readonly PROJECT_DATABASE_EXPORTS_DIRECTORY="${PROJECT_ROOT_DIRECTORY}/remote-server-database-exports"
+readonly PROJECT_APP_DIRECTORY="${PROJECT_ROOT_DIRECTORY}/easyjobfill-app"
+readonly PROJECT_WEBSITE_DIRECTORY="${PROJECT_ROOT_DIRECTORY}/easyjobfill-website"
+readonly PROJECT_BACKEND_DIRECTORY="${PROJECT_ROOT_DIRECTORY}/backend"
+readonly PROJECT_POSTGRESQL_DIRECTORY="${PROJECT_ROOT_DIRECTORY}/postgresql"
+
+# ============================================
+#   App constants
+# ============================================
+
+readonly APP_PACKAGE_NAME='host.exp.exponent'
+
+# ============================================
+#   Backend constants
+# ============================================
+
+readonly PROJECT_BACKEND_MODULE_EAR_FILE_NAME='backend-1.0-SNAPSHOT.ear'
+
+# ============================================
+#   Postgresql constants
+# ============================================
+
+readonly DATABASES_MAIN_DATABASE_NAME='easyjobfill_main'
+readonly DATABASES_USER_PUBLIC='easyjobfill_public'
+readonly DATABASES_USER_PUBLIC_PASSWORD="${EJF_DB_PUBLIC_PASSWORD:-}"
+
+# ============================================
+#   Local server constants
+# ============================================
+
+readonly LOCAL_WEBSITE_SERVER_WINDOW_TITLE='website-server'
+readonly LOCAL_WEBSITE_SERVER_WINDOW_GEOMETRY='60x44+2300+100'
+readonly LOCAL_EXPO_SERVER_WINDOW_TITLE='expo-server'
+readonly LOCAL_EXPO_SERVER_WINDOW_GEOMETRY='60x44+2300+100'
+
+# ============================================
+#   Production server
+# ============================================
+
+readonly REMOTE_SERVER_MAIN_USER_NAME='default'
+readonly REMOTE_SERVER_LOCAL_SSH_KEY_PATH="${PROJECT_ROOT_DIRECTORY}/ssh-data/easyjobfill_id_ed25519"
+readonly REMOTE_SERVER_PRODUCTION_IP_ADDRESS='207.246.92.210'
+readonly SERVER_SSL_PORT='8443'
+readonly REMOTE_SERVER_SERVER_DATA_DIR="/home/${REMOTE_SERVER_MAIN_USER_NAME}/remote-server-data"
+readonly REMOTE_SERVER_WEBSITE_APP_DIR="/home/${REMOTE_SERVER_MAIN_USER_NAME}/easyjobfill-website"
+readonly REMOTE_SERVER_SERVER_DATA_USER_DIR="${REMOTE_SERVER_SERVER_DATA_DIR}/user"
+readonly REMOTE_SERVER_SERVER_DATA_APPLICATION_COMPONENTS_DIR="${REMOTE_SERVER_SERVER_DATA_DIR}/application-components"
+readonly REMOTE_SERVER_SERVER_DATA_APPLICATION_COMPONENTS_POSTGRES_DIR="${REMOTE_SERVER_SERVER_DATA_APPLICATION_COMPONENTS_DIR}/postgresql"
+readonly REMOTE_SERVER_SERVER_DATA_APPLICATION_COMPONENTS_WILDFLY_DIR="${REMOTE_SERVER_SERVER_DATA_APPLICATION_COMPONENTS_DIR}/wildfly"
+readonly REMOTE_SERVER_PULL_DATA_DIR="/home/default/stripe.txt"
+readonly REMOTE_SERVER_WILDFLY_HOME_DIR='/opt/wildfly'
+readonly REMOTE_SERVER_POSTGRES_VERSION='15'
+readonly REMOTE_SERVER_POSTGRES_HOME_DIR='/var/lib/postgresql'
+readonly REMOTE_SERVER_POSTGRES_DATA_DIR="/var/lib/postgresql/${REMOTE_SERVER_POSTGRES_VERSION}/main"
+readonly REMOTE_SERVER_POSTGRES_CONFIGURATIONS_DIR='/etc/postgresql'

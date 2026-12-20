@@ -1,0 +1,101 @@
+
+How to set up one-way SSL on WildFly with and without certbot.
+==============================================
+
+Note: Certbot Let's Encrypt SSL certificates do not work with iOS.
+
+Without certbot:
+    Create a certificate from a trusted provider like Comodo, GoDaddy, Digicert or GlobalSign.
+With certbot; Create a certificate using the certbot command:
+    https://certbot.eff.org/instructions?ws=other&os=debiantesting
+
+==============================================
+    If the certificate was retrieved from Comodo, GoDaddy, Digicert or any provider other than certbot.
+==============================================
+
+Note: None of these provider certificates work directly in WildFly using a keytool. They
+      work with Nginx or directly in AWS, Google App Engine and other big hosting
+      providers.
+
+How to use GoDaddy SSL certificates with Nginx:
+
+    First, create a bundle certificate using the provided root certificate chain and the
+    domain specific certificate:
+
+        cat <long_range_of_letters_and_numbers>.crt gd_bundle-g2-g1.crt > godaddy-bundle.crt
+
+    Copy files "godaddy-bundle.crt" and the GoDaddy generated private key file to
+    /etc/nginx/ssl.
+
+    Add the following text to /etc/nginx/nginx.conf:
+---------------------------
+http {
+    server {
+        listen               443 ssl;
+        server_name          <my_domain>.com;
+        ssl_certificate      /etc/nginx/ssl/godaddy-bundle.crt;
+        ssl_certificate_key  /etc/nginx/ssl/generated-private-key.txt;
+        #ssl_protocols TLSv1 TLSv1.1 TLSv1.2;
+        location / {
+            proxy_pass  http://127.0.0.1:2578/;
+        }
+    }
+}
+---------------------------
+
+    Reload the Nginx server by running "nginx -s reload".
+
+==============================================
+   If the certificate was retrieved using certbot
+==============================================
+
+Create a pkcs12 file:
+    openssl pkcs12 -export -in /etc/letsencrypt/live/YOURDOMAIN/fullchain.pem -inkey /etc/letsencrypt/live/YOURDOMAIN/privkey.pem -out KEYSTORENAME.p12 -name KEYSTOREALIAS
+
+Generate the Java keystore:
+Notes:
+    It may be required for the deststorepass (WILDFLY_NEW_STORE_PASS) and destkeypass (WILDFLY_NEW_KEY_PASS) be the same.
+    PREVIOUSPASSWORD is the password used in the previous step.
+    KEYSTOREALIAS is the alias used in the previous step.
+        keytool -importkeystore -deststorepass WILDFLY_NEW_STORE_PASS -destkeypass WILDFLY_NEW_KEY_PASS -destkeystore NEW_KEYSTORE_FILE.jks -srckeystore KEYSTORENAME.p12 -srcstoretype PKCS12 -srcstorepass PREVIOUSPASSWORD -alias KEYSTOREALIAS
+
+==============================================
+   How to use the keystore in WildFly
+==============================================
+
+Copy the keystore jks file to /opt/wildfly/standalone/configuration/:
+    sudo cp <my_keystore>.jks /opt/wildfly/standalone/configuration/
+
+Add the following security realm in standalone.xml:
+
+    <security-realm name="SSLRealm">
+        <server-identities>
+            <ssl>
+                <keystore path="<my_keystore>.jks"
+                          relative-to="jboss.server.config.dir"
+                          keystore-password="<keystore_password>"
+                          alias="<keystore_alias>"
+                          key-password="<keystore_password>"/>
+            </ssl>
+        </server-identities>
+        <authentication>
+            <local default-user="$local" allowed-users="*" skip-group-loading="true"/>
+            <properties path="application-users.properties" relative-to="jboss.server.config.dir"/>
+        </authentication>
+        <authorization>
+            <properties path="application-roles.properties" relative-to="jboss.server.config.dir"/>
+        </authorization>
+    </security-realm>
+
+Add the following http-listener in standalone.xml:
+
+    <https-listener name="https" socket-binding="https" security-realm="SSLRealm" enable-http2="true"/>
+
+=================================================================
+
+Sources:
+    For not certbot:
+        https://docs.vmware.com/en/VMware-Horizon-7/7.13/horizon-scenarios-ssl-certificates/GUID-17AD1631-E6D6-4853-8D9B-8E481BE2CC68.html
+    For certbot:
+        https://certbot.eff.org/instructions?ws=other&os=debiantesting
+        https://dev.to/orestispantazos/install-let-s-encrypt-certificate-on-jboss-wildfly-in-linux-27hm

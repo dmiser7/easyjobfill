@@ -1,0 +1,42 @@
+---
+import PageSection from '../../widgets/PageSection.astro';
+import type { RedefiningRecruitmentProps } from '.';
+import RedefiningRecruitmentTile from './RedefiningRecruitmentTile.astro';
+
+const {
+	heading,
+	description,
+	redefiningRecruitmentTiles,
+}: RedefiningRecruitmentProps = Astro.props as RedefiningRecruitmentProps;
+---
+
+<style>
+	@reference '@/styles/global.css';
+
+	.content {
+		@apply pl-12 pr-12 text-center;
+	}
+
+	.redefining-recruitment-tiles {
+		@apply mt-10 ml-auto mr-auto text-center grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-10 lg:gap-14;
+	}
+
+	h3 {
+		@apply font-normal mt-6 mb-8 normal-case;
+	}
+</style>
+
+<PageSection id="redefining-recruitment" class="blue">
+	<div class="content">
+		<h2>{heading}</h2>
+		<h3>{description}</h3>
+		<div class="redefining-recruitment-tiles">
+			{
+				// @ts-ignore
+				redefiningRecruitmentTiles.map((redefiningRecruitmentTile) => (
+					<RedefiningRecruitmentTile {...redefiningRecruitmentTile} />
+				))
+			}
+		</div>
+	</div>
+</PageSection>

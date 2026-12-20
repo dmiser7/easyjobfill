@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@tailwind utilities;
+
+@theme inline {
+	--font-sans: 'Montserrat', sans-serif;
+
+	/* Brand identity — deep navy. Used for the brand logotype, dark "blue" sections,
+	   and dashboard sidebar. */
+	--easy-job-fill-brand: #151e49;
+	--easy-job-fill-blue: #151e49;
+
+	/* Primary action color — used for buttons, links, focus rings. Matches the
+	   dashboard's primary action color. */
+	--easy-job-fill-action: #2563eb;
+	--easy-job-fill-action-hover: #1d4ed8;
+
+	/* Warm accent — used for "Most popular" badges, soft highlights, and
+	   secondary CTAs. Adds collaborative warmth without competing with primary. */
+	--easy-job-fill-accent: #14b8a6;
+	--easy-job-fill-accent-dark: #0d9488;
+	--easy-job-fill-accent-soft: rgba(20, 184, 166, 0.12);
+
+	/* Neutrals */
+	--easy-job-fill-surface: #f8f9fa;
+	--easy-job-fill-surface-strong: #f3f4f6;
+	--easy-job-fill-text-secondary: #4d5761;
+	--easy-job-fill-grey-dark: #5a5f63;
+	--easy-job-fill-grey-light: #cfcccc;
+	--easy-job-fill-border: #e5e7eb;
+
+	/* Elevation */
+	--easy-job-fill-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 1px rgba(15, 23, 42, 0.04);
+	--easy-job-fill-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+	--easy-job-fill-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
+}

@@ -1,0 +1,8 @@
+{
+	"*.ts": "bun run lint:fix",
+	"*.js": "bun run lint:fix",
+	"*.mjs": "bun run lint:fix",
+	"*.cjs": "bun run lint:fix",
+	"*.astro": "bun run lint:fixall",
+	"*.css": "bun run lint:fix"
+}

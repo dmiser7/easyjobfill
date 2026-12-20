@@ -1,0 +1,125 @@
+---
+import { Image } from 'astro:assets';
+import MailIcon from '../../icons/MailIcon.astro';
+import PhoneIcon from '../../icons/PhoneIcon.astro';
+import Label from '../../widgets/Label/index.astro';
+import type { FooterProps } from '.';
+
+const { img, contactUs, legal, requestDemo, copyrightText }: FooterProps =
+	Astro.props as FooterProps;
+---
+
+<style>
+	@reference "@/styles/global.css";
+
+	footer {
+		@apply text-white;
+		background-color: var(--easy-job-fill-brand);
+	}
+
+	.content {
+		@apply pt-12 pb-6 px-6 max-w-[1200px] mx-auto;
+	}
+
+	.first-row {
+		@apply grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-8 items-start mb-10;
+	}
+
+	.logo-wrapper {
+		@apply text-center md:text-left;
+		img {
+			@apply mx-auto md:mx-0;
+		}
+	}
+
+	.contact {
+		@apply text-center md:text-left;
+
+		.heading {
+			@apply font-semibold text-lg mb-3 uppercase text-left;
+			letter-spacing: 0.05em;
+			color: rgba(255, 255, 255, 0.7);
+		}
+
+		a {
+			@apply flex items-center gap-2 text-base text-left mb-2 transition-colors duration-150;
+			color: white;
+
+			&:hover {
+				color: var(--easy-job-fill-accent);
+			}
+		}
+	}
+
+	.demo-wrapper {
+		@apply text-center md:text-right;
+	}
+
+	.request-demo {
+		@apply font-semibold text-base text-center;
+		color: white;
+		text-decoration: none;
+	}
+
+	footer :global(.icon) {
+		@apply fill-white inline-block;
+		width: 18px;
+		height: 18px;
+	}
+
+	footer :global(.icon.mail) {
+		height: 18px;
+	}
+
+	footer :global(.icon.phone) {
+		height: 16px;
+	}
+
+	.divider {
+		@apply border-0 mb-5;
+		border-top: 1px solid rgba(255, 255, 255, 0.15);
+	}
+
+	.copyright {
+		@apply text-center text-sm;
+		color: rgba(255, 255, 255, 0.6);
+	}
+</style>
+
+<footer>
+	<div class="content">
+		<div class="first-row">
+			<div class="logo-wrapper">
+				<Image
+					src={img}
+					alt="EasyJobFill"
+					loading="lazy"
+					densities={[1.5, 2]}
+					width={180}
+					quality={72}
+					format="webp"
+				/>
+			</div>
+			<div class="contact">
+				<p class="heading">{contactUs.heading}</p>
+				<a href={`mailto:${contactUs.emailAddress}`} target="_blank">
+					<MailIcon class="icon" />
+					{contactUs.emailAddress}
+				</a>
+				<a href={`tel:${contactUs.phoneNumber}`} target="_blank">
+					<PhoneIcon class="icon" />
+					{contactUs.phoneNumber}
+				</a>
+			</div>
+			<div class="demo-wrapper">
+				<Label color="accent" display="inline-block">
+					<a class="request-demo" href={requestDemo.href} target="_blank">
+						{requestDemo.text}
+					</a>
+				</Label>
+			</div>
+		</div>
+		<hr class="divider" />
+		<p class="copyright">{copyrightText}</p>
+	</div>
+</footer>

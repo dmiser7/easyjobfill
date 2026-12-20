@@ -1,0 +1,71 @@
+plugins {
+    id 'java'
+    id 'ear'
+}
+
+group 'com.easyjobfill'
+version '1.0-SNAPSHOT'
+
+repositories {
+    mavenLocal()
+    mavenCentral()
+}
+
+dependencies {
+    deploy project(path: ':ejb', configuration: 'archives')
+    deploy project(path: ':war', configuration: 'archives')
+
+    // The following dependencies will become ear libs and be placed in a dir configured via the libDirName property.
+    // -------------------------------------------------------------
+    //  Main dependencies
+    // -------------------------------------------------------------
+    earlib group: 'commons-dbutils', name: 'commons-dbutils', version: '1.7'
+    earlib group: 'commons-codec', name: 'commons-codec', version: '1.10'
+    earlib group: 'commons-validator', name: 'commons-validator', version: '1.5.1'
+    earlib group: 'com.fasterxml.jackson.core', name: 'jackson-annotations', version: '2.13.4'
+    earlib group: 'com.fasterxml.jackson.core', name: 'jackson-databind', version: '2.13.4'
+    earlib group: 'com.nexmo', name: 'client', version: '5.6.0'
+    earlib group: 'com.spatial4j', name: 'spatial4j', version: '0.5'
+    earlib group: 'com.vividsolutions', name: 'jts', version: '1.13'
+    earlib group: 'com.zaxxer', name: 'HikariCP', version: '5.0.1'
+    earlib group: 'javax.mail', name: 'mail', version: '1.5.0-b01'
+    earlib group: 'net.sf.geographiclib', name: 'GeographicLib-Java', version: '2.0'
+    earlib group: 'org.apache.commons', name: 'commons-lang3', version: '3.12.0'
+    earlib group: 'org.apache.commons', name: 'commons-collections4', version: '4.4'
+    earlib group: 'org.apache.httpcomponents.client5', name: 'httpclient5', version: '5.1.3'
+    earlib group: 'org.gavaghan', name: 'geodesy', version: '1.1.3'
+    earlib group: 'org.json', name: 'json', version: '20220924'
+    earlib group: 'org.postgresql', name: 'postgresql', version: '42.5.0'
+    implementation group: 'org.jboss.resteasy', name: 'resteasy-multipart-provider', version: '6.2.1.Final'
+
+    // -------------------------------------------------------------
+    //   JUnit dependencies
+    // -------------------------------------------------------------
+    testImplementation group: 'org.junit.jupiter', name: 'junit-jupiter-api', version: '5.9.1'
+    testRuntimeOnly group: 'org.junit.jupiter', name: 'junit-jupiter-engine', version: '5.9.1'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+ear {
+    appDirectory = file('src/main/app') // use application metadata found in this folder
+    // Put dependent libraries into APP-INF/lib inside the generated EAR
+    libDirName 'APP-INF/lib'
+    deploymentDescriptor {  // custom entries for application.xml:
+        //fileName = "application.xml" // same as the default value
+        //version = "6"  // same as the default value
+        applicationName = "backend"
+        initializeInOrder = true
+        displayName = "easyJOBFILL Backend" // defaults to project.name
+        description = "The backend application for easyJOBFILL" // defaults to project.description if not set
+        module("ejb-1.0-SNAPSHOT.jar", "ejb")  // will be done automatically anyways, but nice to see it here
+        webModule("war-1.0-SNAPSHOT.war", "/") // needed to force the context root to "/"
+        //securityRole "admin"
+        //securityRole "superadmin"
+        //withXml { provider -> // add a custom node to the XML
+        //    provider.asNode().appendNode("data-source", "my/data/source")
+        //}
+    }
+}

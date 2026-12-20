@@ -1,0 +1,27 @@
+---
+const { id, class: className = '', isSection = true } = Astro.props;
+---
+
+<style>
+	@reference '@/styles/global.css';
+
+	.content {
+		@apply pt-12 pb-12 text-center ml-auto mr-auto max-w-[1440px];
+	}
+</style>
+
+{
+	isSection ? (
+		<section {id} class={className}>
+			<div class="content">
+				<slot />
+			</div>
+		</section>
+	) : (
+		<div {id} class={className}>
+			<div class="content">
+				<slot />
+			</div>
+		</div>
+	)
+}

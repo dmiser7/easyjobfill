@@ -1,0 +1,58 @@
+---
+import PageSection from '../../widgets/PageSection.astro';
+import type { SolutionsForYourGrowthProps } from './index.ts';
+import JoinBtn from './JoinBtn.astro';
+import SolutionsForYourGrowthTile from './SolutionsForYourGrowthTile.astro';
+
+const { heading, solutionsForYourGrowthTiles }: SolutionsForYourGrowthProps =
+	Astro.props as SolutionsForYourGrowthProps;
+---
+
+<style>
+	@reference '@/styles/global.css';
+
+	.content {
+		@apply pl-8 pr-8 md:pl-4 md:pr-4 text-center;
+	}
+
+	.solutions-for-growth-tiles,
+	.desktop-btns-wrapper {
+		@apply mt-8 mb-4 grid grid-cols-1 gap-10 md:gap-4 md:grid-cols-3 ml-auto mr-auto text-center;
+	}
+
+	.desktop-btn-wrapper {
+		@apply max-w-[400px] ml-2 mr-2 lg:ml-4 lg:mr-4 hidden md:block;
+	}
+
+	.mobile-btn-wrapper {
+		@apply md:hidden ml-auto mr-auto text-center max-w-[400px] w-full mb-12;
+	}
+</style>
+
+<PageSection id="solutions-for-your-growth" isSection={false}>
+	<div class="content">
+		<h2>{heading}</h2>
+		<div class="solutions-for-growth-tiles">
+			{
+				// @ts-ignore
+				solutionsForYourGrowthTiles.map((solutionsForYourGrowthTile) => (
+					<Fragment>
+						<SolutionsForYourGrowthTile {...solutionsForYourGrowthTile} />
+						<div class="mobile-btn-wrapper">
+							<JoinBtn btn={solutionsForYourGrowthTile.btn} display="block" />
+						</div>
+					</Fragment>
+				))
+			}
+		</div>
+		<div class="desktop-btns-wrapper">
+			{
+				solutionsForYourGrowthTiles.map((solutionsForYourGrowthTile) => (
+					<div class="desktop-btn-wrapper">
+						<JoinBtn btn={solutionsForYourGrowthTile.btn} display="block" />
+					</div>
+				))
+			}
+		</div>
+	</div>
+</PageSection>

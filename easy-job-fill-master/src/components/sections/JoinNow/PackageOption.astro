@@ -1,0 +1,97 @@
+---
+import { SIGNUP_HREF } from '../../../constants/links';
+import type { PackageOptionProps } from '.';
+
+const {
+	name,
+	currency = '$',
+	price,
+	description,
+	btnLink = SIGNUP_HREF,
+}: PackageOptionProps = Astro.props as PackageOptionProps;
+
+const hasPrice = price != null;
+---
+
+<style>
+	@reference '@/styles/global.css';
+
+	.wrapper {
+		@apply bg-white rounded-2xl p-7 max-w-[400px] md:max-w-[none] md:w-[calc((100%-8rem)/3)] mx-auto md:mx-0 mb-6 md:mb-8 flex flex-col text-center transition-all duration-200;
+		box-shadow: var(--easy-job-fill-shadow-md);
+
+		&:not(:last-child),
+		&:not(:nth-child(3)) {
+			@apply md:mr-8;
+		}
+
+		&:hover {
+			transform: translateY(-4px);
+			box-shadow: var(--easy-job-fill-shadow-lg);
+		}
+	}
+
+	h2 {
+		@apply text-2xl font-semibold mb-3 text-center;
+		color: var(--easy-job-fill-brand);
+	}
+
+	.price-row {
+		@apply flex items-baseline justify-center gap-0.5 mb-2;
+	}
+
+	.currency {
+		@apply text-2xl font-semibold;
+		color: var(--easy-job-fill-text-secondary);
+	}
+
+	.price {
+		@apply text-5xl md:text-6xl font-bold leading-none;
+		color: var(--easy-job-fill-brand);
+		letter-spacing: -0.025em;
+	}
+
+	.period {
+		@apply text-base font-medium ml-1;
+		color: var(--easy-job-fill-text-secondary);
+	}
+
+	.no-price {
+		@apply text-xl font-semibold mb-2 mt-2;
+		color: var(--easy-job-fill-accent-dark);
+	}
+
+	.description {
+		@apply text-base text-center mt-4 mb-6 px-2 leading-relaxed flex-grow;
+		color: var(--easy-job-fill-text-secondary);
+	}
+
+	.cta-btn {
+		@apply block w-full px-5 py-3 rounded-lg font-semibold text-base transition-all duration-150 text-center;
+		background-color: var(--easy-job-fill-action);
+		color: white;
+		text-decoration: none;
+		box-shadow: var(--easy-job-fill-shadow-sm);
+
+		&:hover {
+			background-color: var(--easy-job-fill-action-hover);
+			box-shadow: var(--easy-job-fill-shadow-md);
+			transform: translateY(-1px);
+		}
+	}
+</style>
+
+<div class="wrapper">
+	<h2>{name}</h2>
+	{hasPrice ? (
+		<div class="price-row">
+			<span class="currency">{currency}</span>
+			<span class="price">{price}</span>
+			<span class="period">/mo</span>
+		</div>
+	) : (
+		<div class="no-price">Pay only when you hire</div>
+	)}
+	<p class="description">{description}</p>
+	<a class="cta-btn" href={btnLink}>Join now</a>
+</div>

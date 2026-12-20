@@ -1,0 +1,120 @@
+---
+import CircleCheckIcon from '../../icons/CircleCheckIcon.astro';
+import Label from '../../widgets/Label/index.astro';
+import PageSection from '../../widgets/PageSection.astro';
+import type { TheEasyJobFillAdvantageProps } from '.';
+
+const {
+	heading,
+	advantages,
+	subheading,
+	description,
+	joinLinks,
+}: TheEasyJobFillAdvantageProps = Astro.props as TheEasyJobFillAdvantageProps;
+---
+
+<style>
+	@reference "@/styles/global.css";
+
+	.section-heading {
+		@apply text-3xl md:text-4xl font-bold text-center mb-8;
+		color: var(--easy-job-fill-brand);
+		letter-spacing: -0.015em;
+	}
+
+	.advantages {
+		@apply mx-auto max-w-[560px] grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 mb-16;
+
+		li {
+			@apply flex items-center gap-3;
+		}
+
+		.text {
+			@apply text-base md:text-lg text-left;
+			color: var(--easy-job-fill-brand);
+		}
+	}
+
+	.cta-block {
+		@apply mt-16 text-center;
+	}
+
+	.cta-block h2 {
+		@apply text-3xl md:text-4xl font-bold mb-3;
+		color: var(--easy-job-fill-brand);
+		letter-spacing: -0.015em;
+	}
+
+	.description {
+		@apply max-w-[640px] mx-auto text-base md:text-lg text-center mb-8;
+		color: var(--easy-job-fill-text-secondary);
+	}
+
+	.btns-wrapper {
+		@apply flex flex-col md:flex-row justify-center items-stretch md:items-center gap-3 md:gap-4 max-w-[920px] mx-auto;
+	}
+
+	.btn-wrapper {
+		@apply flex-1 min-w-[240px] max-w-[320px] mx-auto;
+	}
+
+	.btn-text {
+		@apply block w-full text-base md:text-lg font-semibold;
+	}
+
+	.cta-row {
+		@apply flex items-center justify-center gap-2;
+	}
+
+	.arrow {
+		@apply text-lg transition-transform duration-150;
+	}
+
+	a:hover .arrow {
+		@apply translate-x-1;
+	}
+
+	:global(.circle-check.advantage) {
+		@apply inline-block flex-shrink-0;
+		width: 22px;
+		height: 22px;
+		fill: var(--easy-job-fill-accent);
+	}
+</style>
+
+<PageSection id="advantage" class="white">
+	<h2 class="section-heading">{heading}</h2>
+	<ul class="advantages">
+		{
+			// @ts-ignore
+			advantages.map((advantage) => (
+				<li>
+					<CircleCheckIcon class="advantage" width={22} height={22} />
+					<span class="text">{advantage}</span>
+				</li>
+			))
+		}
+	</ul>
+
+	<div class="cta-block">
+		<h2>{subheading}</h2>
+		<p class="description">{description}</p>
+		<div class="btns-wrapper">
+			{
+				// @ts-ignore
+				joinLinks.map((joinLink) => (
+					<div class="btn-wrapper">
+						<Label color="outline-brand" display="block">
+							<a href={joinLink.href} class="btn-text">
+								<span class="cta-row">
+									<span>{joinLink.text}</span>
+									<span class="arrow">→</span>
+								</span>
+							</a>
+						</Label>
+					</div>
+				))
+			}
+		</div>
+	</div>
+</PageSection>

@@ -1,0 +1,6 @@
+rootProject.name = 'war'
+include ':ejb', ':commons'
+project(':ejb').projectDir = new File(settingsDir, '../ejb')
+// Does not work for some reason, even though this is needed to depend on the commons
+// module directly (rather than the liib)
+//project(':commons').projectDir = new File(settingsDir, '../../commons')

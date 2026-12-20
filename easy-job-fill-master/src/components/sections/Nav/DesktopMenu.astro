@@ -1,0 +1,106 @@
+---
+import { Image } from 'astro:assets';
+import type { NavProps } from '.';
+
+const {
+	logo,
+	links = [],
+	iStoreBtn,
+	playStoreBtn,
+}: NavProps = Astro.props as NavProps;
+---
+
+<style>
+	@reference '@/styles/global.css';
+
+	.desktop-nav {
+		@apply hidden md:block;
+	}
+
+	.first-row {
+		@apply flex justify-between items-center;
+	}
+
+	.nav-links {
+		@apply inline-block;
+	}
+
+	.nav-link {
+		@apply font-medium text-base lg:text-lg transition-colors duration-150;
+		color: var(--easy-job-fill-brand);
+
+		&:not(:last-child) {
+			@apply mr-5 lg:mr-7 xl:mr-8;
+		}
+
+		&:hover {
+			color: var(--easy-job-fill-action);
+		}
+	}
+
+	.apps {
+		@apply text-right block pr-6;
+
+		> a {
+			@apply inline-block;
+
+			&:first-child {
+				@apply mr-6;
+			}
+		}
+	}
+
+	.nav-logo {
+		@apply inline-block md:w-[130px] lg:w-[200px] xl:w-[270px];
+	}
+</style>
+
+<div class="desktop-nav">
+	<div class="first-row">
+		<div class="nav-logo">
+			<Image
+				src={logo}
+				alt="EasyJobFill"
+				priority
+				densities={[1.5, 2]}
+				width={274}
+				quality={72}
+				format="webp"
+			/>
+		</div>
+		<div class="nav-links">
+			{
+				// @ts-ignore
+				links.map(({ href, target, text }) => (
+					<a class="nav-link " {href} {target}>
+						{text}
+					</a>
+				))
+			}
+		</div>
+	</div>
+	<div class="apps">
+		<a href={iStoreBtn.href} target="_blank">
+			<Image
+				src={iStoreBtn.img}
+				priority
+				alt="EasyJOBFILL on the App Store"
+				densities={[1.5, 2]}
+				height={40}
+				quality={72}
+				format="webp"
+			/>
+		</a>
+		<a href={playStoreBtn.href} target="_blank">
+			<Image
+				src={playStoreBtn.img}
+				priority
+				alt="EasyJOBFILL on the PlayStore"
+				densities={[1.5, 2]}
+				height={40}
+				quality={72}
+				format="webp"
+			/>
+		</a>
+	</div>
+</div>

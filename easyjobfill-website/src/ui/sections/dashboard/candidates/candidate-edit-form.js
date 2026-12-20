@@ -1,0 +1,605 @@
+import { useCallback, useEffect, useState } from 'react';
+import PropTypes from 'prop-types';
+import toast from 'react-hot-toast';
+import * as Yup from 'yup';
+import { useFormik } from 'formik';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import CardHeader from '@mui/material/CardHeader';
+import Divider from '@mui/material/Divider';
+import FormHelperText from '@mui/material/FormHelperText';
+import FormControl from '@mui/material/FormControl';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import InputLabel from '@mui/material/InputLabel';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
+import Grid from '@mui/material/Unstable_Grid2';
+import Stack from '@mui/material/Stack';
+import Switch from '@mui/material/Switch';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import Radio from '@mui/material/Radio';
+import RadioGroup from '@mui/material/RadioGroup';
+
+import * as EjfApi from 'src/rest-api/new/easyjobfill-api';
+import ReduxStore from 'src/database/new/redux-store';
+import ReducerActions from 'src/database/new/actions/reducer-actions';
+import { RestApiConstants } from 'src/rest-api/new';
+import { useRouter } from 'src/ui/hooks/use-router';
+import { GeneralInfoDialog } from 'src/ui/components/general-info-dialog';
+import { FileDropzone } from 'src/ui/components/file-dropzone';
+import { QuillEditor } from 'src/ui/components/quill-editor';
+import { RouterLink } from 'src/ui/components/router-link';
+import { paths } from 'src/paths';
+import { wait } from 'src/utils/old/wait';
+import * as StringUtils from 'src/utils/new/string-utils';
+
+export const CandidateEditForm = (props) => {
+  const CANDIDATE_STATUSES = Object.freeze([
+    { key: 'inReview', label: 'In Review' },
+    { key: 'attemptedContact', label: 'Attempted Contact' },
+    { key: 'interviewScheduled', label: 'Interview Scheduled' },
+    { key: 'noResponseFromCandidate', label: 'No Response from Candidate' },
+    { key: 'declinedOffer', label: 'Declined Offer' },
+    { key: 'acceptedOffer', label: 'Accepted Offer' },
+    { key: 'hired', label: 'Hired' },
+    { key: 'jobFilled', label: 'Job Filled' },
+    { key: 'anotherCandidateHired', label: 'Another Candidate Hired' },
+    { key: 'rejectedDoesNotMeetRequirements', label: 'Rejected Does Not Meet Requirements' },
+    {
+      key: 'rejectedMoreQualifiedCandidatesInPipeline',
+      label: 'Rejected More Qualified Candidates in Pipeline',
+    },
+    { key: 'inRetention', label: 'In Retention' },
+    { key: 'alreadyAppliedThroughAnotherSource', label: 'Already applied through another source' },
+    { key: 'followUpRequest', label: 'Follow up request' },
+    { key: 'commentAdded', label: 'Comment added' },
+    { key: 'jobOnHold', label: 'Job on hold' },
+  ]);
+  const router = useRouter();
+  const { paramJobId, paramCandidate, ...other } = props;
+  const [statusCurrentCandidateAction, setStatusCurrentCandidateAction] = useState();
+  const [statusIsCandidateRequestBeingMade, setStatusIsCandidateRequestBeingMade] = useState(false);
+  const [statusWasCandidateRequestSuccessful, setStatusWasCandidateRequestSuccessful] =
+    useState(false);
+  const [configShouldShowCircleLoadingBar, setConfigShouldShowCircleLoadingBar] = useState(false);
+  const [configDropdownSelectedJobJobItems, setConfigDropdownSelectedJobJobItems] = useState();
+  const [generalInfoDialogMessage, setGeneralInfoDialogMessage] = useState();
+  // We need to have this default value for fieldValueDropdownSelectedJob so that we
+  // can use fieldValueDropdownSelectedJob for both the dropdown and the Text field
+  // that displays the name of the current job (when this page is navigated to from the
+  // job details page).
+  const [fieldValueDropdownSelectedJob, setFieldValueDropdownSelectedJob] = useState(
+    typeof ReduxStore.getState().appState.general.currentlyUsedJobId === 'undefined'
+      ? {
+          id: 0,
+          title: '',
+        }
+      : {
+          id: ReduxStore.getState().appState.general.currentlyUsedJobId,
+          title: ReduxStore.getState().appState.general.currentlyUsedJobTitle,
+        }
+  );
+  const [fieldValueFirstName, setFieldValueFirstName] = useState(
+    typeof paramCandidate === 'undefined' ? undefined : paramCandidate.firstName
+  );
+  const [fieldValueLastName, setFieldValueLastName] = useState(
+    typeof paramCandidate === 'undefined' ? undefined : paramCandidate.lastName
+  );
+  const [fieldValuePhoneNumber, setFieldValuePhoneNumber] = useState(
+    typeof paramCandidate === 'undefined' ? undefined : paramCandidate.phoneNumber
+  );
+  const [fieldValueEmailAddress, setFieldValueEmailAddress] = useState(
+    typeof paramCandidate === 'undefined' ? undefined : paramCandidate.emailAddress
+  );
+  const [fieldValueDropdownSelectedCandidateStatus, setFieldValueDropdownSelectedCandidateStatus] =
+    useState(
+      typeof paramCandidate === 'undefined' ? CANDIDATE_STATUSES[0].key : paramCandidate.status
+    );
+  const [fieldValueSelectedFiles, setFieldValueSelectedFiles] = useState([]);
+
+  const NAME_REGEXP = /^([a-zA-Z\(\)\-\s]{2,})$/;
+  const PHONE_NUMBER_REGEXP =
+    /^((\\+[1-9]{1,4}[ \\-]*)|(\\([0-9]{2,3}\\)[ \\-]*)|([0-9]{2,4})[ \\-]*)*?[0-9]{3,4}?[ \\-]*[0-9]{3,4}?$/;
+  //const PHONE_NUMBER_REGEXP = /^([0-9\(\)-\s]{10,})$/
+  const formik = useFormik({
+    initialValues: {
+      firstName: fieldValueFirstName,
+      lastName: fieldValueLastName,
+      phoneNumber: fieldValuePhoneNumber,
+      emailAddress: fieldValueEmailAddress,
+      submit: null,
+    },
+    validationSchema: Yup.object({
+      firstName: Yup.string()
+        .min(2)
+        .max(40)
+        .matches(NAME_REGEXP, 'First name is invalid')
+        .required('First name is required'),
+      lastName: Yup.string()
+        .min(2)
+        .max(40)
+        .matches(NAME_REGEXP, 'Last name is invalid')
+        .required('Last name is required'),
+      phoneNumber: Yup.string()
+        .label('Phone number')
+        .matches(PHONE_NUMBER_REGEXP, 'Phone number is invalid')
+        .required('Phone number is required'),
+      emailAddress: Yup.string()
+        .label('Email address')
+        .email('Must be a valid email')
+        .max(255)
+        .required('Email address is required'),
+    }),
+    onSubmit: async (values, helpers) => {
+      /*try {
+                // NOTE: API request is made in the onClick parameter for Button as this function
+                //       doesn't seem to be called when clicking the Button.
+                await wait(500);
+                helpers.setStatus({ success: true });
+                helpers.setSubmitting(false);
+                toast.success('Candidate updated');
+            } catch (err) {
+                console.error(err);
+                toast.error('Something went wrong!');
+                helpers.setStatus({ success: false });
+                helpers.setErrors({ submit: err.message });
+                helpers.setSubmitting(false);
+            }*/
+    },
+  });
+
+  useEffect(() => {
+    let userJsonObje =
+      ReduxStore.getState().ejfRequestData[RestApiConstants.RequestUris.LOG_IN_USER].user;
+    let jobsArray;
+    if (userJsonObje.accountType === 'recruiter') {
+      jobsArray =
+        ReduxStore.getState().ejfRequestData[
+          RestApiConstants.RequestUris.GET_JOBS_WITHIN_LAST_N_DAYS
+        ].jobs;
+    } else {
+      jobsArray =
+        ReduxStore.getState().ejfRequestData[RestApiConstants.RequestUris.GET_JOBS_BY_COMPANY_ID]
+          .jobs;
+    }
+
+    let dropdownJobs = [];
+    for (const job of jobsArray) {
+      dropdownJobs.push({
+        key: job.id,
+        label: job.title + ' (' + job.company.name + ')',
+      });
+
+      // This really has no effect, as updating useState variables does not
+      // update the UI.
+      // if (typeof paramJobId !== 'undefined' && job.id === parseInt(paramJobId)) {
+      //     setFieldValueDropdownSelectedJob({
+      //         id: job.id, title: job.title + ' (' + job.company.name + ')'
+      //     });
+      // }
+    }
+    setConfigDropdownSelectedJobJobItems(dropdownJobs);
+
+    // Need to clear the relative Redux data.
+    ReduxStore.dispatch(ReducerActions.AppState.General.setCurrentlyUsedJobId(undefined));
+    ReduxStore.dispatch(ReducerActions.AppState.General.setCurrentlyUsedJobTitle(undefined));
+  }, []);
+
+  const handleFilesDrop = useCallback((newFiles) => {
+    setFieldValueSelectedFiles((prevFiles) => {
+      return [...prevFiles, ...newFiles]; // To allow multiple files
+      // return [...newFiles]; // To allow multiple files
+    });
+  }, []);
+
+  const handleFileRemove = useCallback((file) => {
+    setFieldValueSelectedFiles((prevFiles) => {
+      return prevFiles.filter((_file) => _file.path !== file.path);
+    });
+  }, []);
+
+  const handleFilesRemoveAll = useCallback(() => {
+    setFieldValueSelectedFiles([]);
+  }, []);
+
+  function convertFieldStringMultilineValuesToArray(string) {
+    let stringSplit = string.split('\n');
+    let finalArray = [];
+    for (const strn of stringSplit) {
+      let strnFrmtd = strn.trim();
+      if (/^.*[A-Za-z0-9].*/.test(strnFrmtd)) {
+        finalArray.push(strnFrmtd);
+      }
+    }
+    return finalArray;
+  }
+
+  let generalInfoDialogMesg = '';
+  if (typeof statusCurrentCandidateAction === 'undefined') {
+    generalInfoDialogMesg = generalInfoDialogMessage;
+  } else {
+    // Change if needed.
+    generalInfoDialogMesg = generalInfoDialogMessage;
+  }
+
+  return (
+    <form
+      onSubmit={formik.handleSubmit}
+      {...other}
+    >
+      <Card>
+        {typeof generalInfoDialogMessage !== 'undefined' && (
+          <GeneralInfoDialog
+            message={generalInfoDialogMesg}
+            handleClose={() => {
+              setGeneralInfoDialogMessage(undefined);
+              if (
+                typeof statusCurrentCandidateAction !== 'undefined' &&
+                statusWasCandidateRequestSuccessful
+              ) {
+                router.push(paths.dashboard.candidates.index);
+              }
+            }}
+          />
+        )}
+        <CardHeader title="Details" />
+        <CardContent sx={{ pt: 1.6 }}>
+          <Stack
+            spacing={3.8}
+            sx={{ mt: 0 }}
+          >
+            {typeof paramCandidate === 'undefined' && (
+              <>
+                {typeof configDropdownSelectedJobJobItems !== 'undefined' && (
+                  <FormControl fullWidth>
+                    <InputLabel
+                      id="dropdown-select-job-label"
+                      required
+                    >
+                      Job
+                    </InputLabel>
+                    <Select
+                      labelId="dropdown-select-job-label"
+                      id="dropdown-select-job"
+                      value={
+                        fieldValueDropdownSelectedJob.id === 0
+                          ? undefined
+                          : fieldValueDropdownSelectedJob.id
+                      }
+                      label="Job"
+                      onChange={(event) => {
+                        // Note: e.g. event.target.value: <job_id>
+                        setFieldValueDropdownSelectedJob({
+                          id: event.target.value,
+                        });
+                      }}
+                      z
+                    >
+                      {configDropdownSelectedJobJobItems.map((item) => {
+                        return (
+                          <MenuItem
+                            key={item.key}
+                            value={item.key}
+                          >
+                            {item.label}
+                          </MenuItem>
+                        );
+                      })}
+                    </Select>
+                  </FormControl>
+                )}
+              </>
+            )}
+            {false && (
+              <Box sx={{ mt: 2 }}>
+                <FormHelperText error>Job type is required.</FormHelperText>
+              </Box>
+            )}
+            <TextField
+              label="First Name"
+              name="firstName"
+              error={!!(formik.touched.firstName && formik.errors.firstName)}
+              fullWidth
+              helperText={formik.touched.firstName && formik.errors.firstName}
+              onBlur={formik.handleBlur}
+              onChange={(event) => {
+                setFieldValueFirstName(event.target.value);
+                formik.setFieldValue('firstName', event.target.value);
+              }}
+              required
+              value={fieldValueFirstName}
+            />
+            <TextField
+              label="Last Name"
+              name="lastName"
+              error={!!(formik.touched.lastName && formik.errors.lastName)}
+              fullWidth
+              helperText={formik.touched.lastName && formik.errors.lastName}
+              onBlur={formik.handleBlur}
+              onChange={(event) => {
+                setFieldValueLastName(event.target.value);
+                formik.setFieldValue('lastName', event.target.value);
+              }}
+              required
+              value={fieldValueLastName}
+            />
+            <TextField
+              label="Phone Number"
+              name="phoneNumber"
+              error={!!(formik.touched.phoneNumber && formik.errors.phoneNumber)}
+              fullWidth
+              helperText={formik.touched.phoneNumber && formik.errors.phoneNumber}
+              onBlur={formik.handleBlur}
+              onChange={(event) => {
+                setFieldValuePhoneNumber(event.target.value);
+                formik.setFieldValue('phoneNumber', event.target.value);
+              }}
+              required
+              value={fieldValuePhoneNumber}
+            />
+            <TextField
+              label="Email"
+              name="emailAddress"
+              error={!!(formik.touched.emailAddress && formik.errors.emailAddress)}
+              fullWidth
+              helperText={formik.touched.emailAddress && formik.errors.emailAddress}
+              onBlur={formik.handleBlur}
+              onChange={(event) => {
+                setFieldValueEmailAddress(event.target.value);
+                formik.setFieldValue('emailAddress', event.target.value);
+              }}
+              required
+              value={fieldValueEmailAddress}
+            />
+            <div style={{ marginTop: '10px' }} />
+            <FormControl
+              fullWidth
+              disabled={true}
+            >
+              <InputLabel
+                id="dropdown-select-candidate-status-label"
+                required
+              >
+                Candidate Status
+              </InputLabel>
+              <Select
+                labelId="dropdown-select-candidate-status-label"
+                id="dropdown-select-candidate-status"
+                value={fieldValueDropdownSelectedCandidateStatus}
+                label="Candidate Status"
+                onChange={(event) => {
+                  // Note: e.g. event.target.value: "inReview"
+                  setFieldValueDropdownSelectedCandidateStatus(event.target.value);
+                }}
+              >
+                {CANDIDATE_STATUSES.map((item) => {
+                  return (
+                    <MenuItem
+                      key={item.key}
+                      value={item.key}
+                    >
+                      {item.label}
+                    </MenuItem>
+                  );
+                })}
+              </Select>
+            </FormControl>
+            {false && (
+              <Box sx={{ mt: 2 }}>
+                <FormHelperText error>Candidate status is required.</FormHelperText>
+              </Box>
+            )}
+            <Grid
+              container
+              spacing={3}
+            >
+              <Grid
+                xs={12}
+                md={4}
+              >
+                <Stack spacing={1}>
+                  <Typography variant="h6">
+                    {typeof paramCandidate !== 'undefined' ? 'Update Attachments' : 'Attachments'}
+                  </Typography>
+                  {true && (
+                    <Typography
+                      color="text.secondary"
+                      variant="body2"
+                    >
+                      {typeof paramCandidate !== 'undefined'
+                        ? 'Choose files.'
+                        : 'Please upload the candidate resume and any other applicable documents'}
+                    </Typography>
+                  )}
+                </Stack>
+              </Grid>
+              <Grid
+                xs={12}
+                md={8}
+              >
+                <FileDropzone
+                  accept={{
+                    'application/pdf': ['.pdf'],
+                    'application/msword': ['.doc', '.dot'],
+                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': [
+                      '.docx',
+                    ],
+                    'application/vnd.ms-excel': ['.xls', '.xlt', '.xla'],
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+                    'application/vnd.ms-powerpoint': ['.ppt', '.pps', '.pot'],
+                    'application/vnd.openxmlformats-officedocument.presentationml.presentation': [
+                      '.pptx',
+                    ],
+                    'image/*': [],
+                  }}
+                  multiple={true}
+                  maxFiles={5}
+                  caption=""
+                  files={fieldValueSelectedFiles}
+                  onDrop={handleFilesDrop}
+                  onRemove={handleFileRemove}
+                  onRemoveAll={handleFilesRemoveAll}
+                />
+              </Grid>
+            </Grid>
+          </Stack>
+        </CardContent>
+        <Stack
+          direction={{
+            xs: 'column',
+            sm: 'row',
+          }}
+          flexWrap="wrap"
+          spacing={3}
+          sx={{ p: 3 }}
+        >
+          <Button
+            disabled={statusIsCandidateRequestBeingMade || formik.isSubmitting}
+            type="submit"
+            variant="contained"
+            onClick={() => {
+              if (Object.keys(formik.errors).length !== 0) {
+                setGeneralInfoDialogMessage('Please fix the errors.');
+                return;
+              }
+
+              // Note: paramJobId is not undefined only when updating a candidate.
+              let usedJobId = parseInt(paramJobId);
+              // DO NOT check if usedJobId is undefined because parseInt() makes it not undefined
+              if (typeof paramJobId === 'undefined') {
+                usedJobId =
+                  fieldValueDropdownSelectedJob.id === 0
+                    ? undefined
+                    : fieldValueDropdownSelectedJob.id;
+              }
+
+              if (typeof usedJobId === 'undefined') {
+                setGeneralInfoDialogMessage('Please select a job.');
+              } else if (typeof fieldValueFirstName === 'undefined' || fieldValueFirstName === '') {
+                setGeneralInfoDialogMessage('Please add a first name.');
+              } else if (!NAME_REGEXP.test(fieldValueFirstName)) {
+                setGeneralInfoDialogMessage('Frist name is invalid.');
+              } else if (typeof fieldValueLastName === 'undefined' || fieldValueLastName === '') {
+                setGeneralInfoDialogMessage('Please add a last name.');
+              } else if (!NAME_REGEXP.test(fieldValueLastName)) {
+                setGeneralInfoDialogMessage('Last name is invalid.');
+              } else if (
+                typeof paramCandidate === 'undefined' &&
+                fieldValueSelectedFiles.length === 0
+              ) {
+                setGeneralInfoDialogMessage(
+                  'Please upload the candidate resume and any other applicable documents.'
+                );
+              } else {
+                let firstNameFrmtd = fieldValueFirstName.trim();
+                let lastNameFrmtd = fieldValueLastName.trim();
+                //let firstNameFrmtd = fieldValueFirstName.replace(/\s{2,}/g, ' ').trim();
+                //let lastNameFrmtd = fieldValueLastName.replace(/\s{2,}/g, ' ').trim();
+                let phoneNumberFrmtd = fieldValuePhoneNumber.replace(/[^0-9]/g, '');
+
+                if (!/^([0-9]{10})$/.test(phoneNumberFrmtd)) {
+                  setGeneralInfoDialogMessage('Phone number invalid.');
+                  return;
+                }
+
+                // We cannot use null values as they get interpreted as the
+                // string "null" by RESTEasy in the backend.
+                // Note: The file objects are created by package "react-dropzone".
+                //       This is the object it returns:
+                //       {
+                //           "path": "my-test-file.pdf"
+                //       }
+                let newCandidate = {
+                  data: {
+                    candidate: {
+                      firstName: firstNameFrmtd.charAt(0).toUpperCase() + firstNameFrmtd.slice(1),
+                      lastName: lastNameFrmtd.charAt(0).toUpperCase() + lastNameFrmtd.slice(1),
+                      countryCode: 1,
+                      phoneNumber: phoneNumberFrmtd,
+                      emailAddress: fieldValueEmailAddress,
+                    },
+                    other: {
+                      jobId: usedJobId,
+                    },
+                  },
+                };
+                if (fieldValueSelectedFiles.length > 0) {
+                  newCandidate.uploadFile = fieldValueSelectedFiles;
+                }
+
+                setStatusIsCandidateRequestBeingMade(true);
+                if (typeof paramCandidate === 'undefined') {
+                  setStatusCurrentCandidateAction('adding');
+                  EjfApi.makeAddCandidateRequestAsync(
+                    newCandidate,
+                    (success, responseBodyJson, userMessage) => {
+                      if (success) {
+                        EjfApi.makeGetJobsWithinLastNDaysRequestAsync(
+                          365,
+                          (success, responseBodyJson, userMessage) => {
+                            if (success) {
+                              setStatusWasCandidateRequestSuccessful(true);
+                              setGeneralInfoDialogMessage('Candidate added successfully.');
+                            } else {
+                              console.log(
+                                'candidate-edit-form.js: Failed to get jobs: ' + userMessage
+                              );
+                            }
+                          }
+                        );
+                      } else {
+                        setGeneralInfoDialogMessage('Failed to add candidate: ' + userMessage);
+                      }
+                    }
+                  );
+                } else {
+                  setStatusCurrentCandidateAction('updating');
+                  EjfApi.makeUpdateCandidateRequestAsync(
+                    paramCandidate.id,
+                    newCandidate,
+                    (success, responseBodyJson, userMessage) => {
+                      if (success) {
+                        EjfApi.makeGetJobsWithinLastNDaysRequestAsync(
+                          365,
+                          (success, responseBodyJson, userMessage) => {
+                            if (success) {
+                              setStatusWasCandidateRequestSuccessful(true);
+                              setGeneralInfoDialogMessage('Candidate updated successfully.');
+                            } else {
+                              console.log(
+                                'candidate-edit-form.js: Failed to get jobs: ' + userMessage
+                              );
+                            }
+                          }
+                        );
+                      } else {
+                        setGeneralInfoDialogMessage('Failed to update candidate: ' + userMessage);
+                      }
+                    }
+                  );
+                }
+              }
+            }}
+          >
+            {typeof paramCandidate === 'undefined' ? 'Add' : 'Update'}
+          </Button>
+          <Button
+            color="inherit"
+            component={RouterLink}
+            disabled={formik.isSubmitting}
+            href={paths.dashboard.candidates.index}
+          >
+            Cancel
+          </Button>
+        </Stack>
+      </Card>
+    </form>
+  );
+};
+
+CandidateEditForm.propTypes = {
+  paramCandidate: PropTypes.object.isRequired,
+};

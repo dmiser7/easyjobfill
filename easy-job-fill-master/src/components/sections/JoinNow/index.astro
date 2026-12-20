@@ -1,0 +1,41 @@
+---
+import PageSection from '../../widgets/PageSection.astro';
+import type { JoinNowProps } from '.';
+import PackageOption from './PackageOption.astro';
+
+const { heading, description, packages }: JoinNowProps =
+	Astro.props as JoinNowProps;
+---
+
+<style>
+	@reference '@/styles/global.css';
+
+	.packages {
+		@apply mt-10 flex flex-col flex-wrap md:flex-row justify-center ml-auto mr-auto max-w-[300px] sm:max-w-[350px] md:max-w-[1360px];
+	}
+
+	.content {
+		@apply pl-10 pr-10;
+	}
+
+	h2 {
+		@apply uppercase;
+	}
+
+	h3 {
+		@apply text-2xl font-normal mt-4 lg:mt-6 mb-6 lg:mb-8 normal-case;
+	}
+</style>
+
+<PageSection id="plans" class="blue">
+	<div class="content">
+		<h2>{heading}</h2>
+		<h3>{description}</h3>
+		<div class="packages">
+			{
+				// @ts-ignore
+				packages.map((packageOption) => <PackageOption {...packageOption} />)
+			}
+		</div>
+	</div>
+</PageSection>

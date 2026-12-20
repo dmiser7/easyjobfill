@@ -1,0 +1,43 @@
+---
+import DomPurify from 'isomorphic-dompurify';
+import Label from '@/components/widgets/Label/index.astro';
+
+const { btn }: { btn: IamButton } = Astro.props;
+const safeBtn = {
+	...btn,
+	text: DomPurify.sanitize(btn.text),
+};
+---
+
+<style>
+	@reference '@/styles/global.css';
+
+	.btn-text {
+		@apply block w-full text-base md:text-lg font-semibold;
+	}
+
+	a {
+		@apply w-full;
+	}
+
+	.cta-row {
+		@apply flex items-center justify-center gap-2;
+	}
+
+	.arrow {
+		@apply text-lg transition-transform duration-150;
+	}
+
+	a:hover .arrow {
+		@apply translate-x-1;
+	}
+</style>
+
+<Label display="block" color="action">
+	<a href={safeBtn.href} class="btn-text">
+		<span class="cta-row">
+			<span>{safeBtn.text} &middot; Join now</span>
+			<span class="arrow">→</span>
+		</span>
+	</a>
+</Label>

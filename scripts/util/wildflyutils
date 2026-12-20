@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# 
+# File:
+#   wildflyutils
+# 
+# Description:
+#   Generic WildFly utilities
+# 
+
+printHelpMessage() {
+echo -e "wildflyutils help documentation
+
+Usage:
+  wildflyutils [options] <action> [action arguments]
+
+Options:
+  -h    show help message
+
+Actions:
+  deploy         deploy an application
+  undeploy       undeploy an application
+  clear          clear all deployed applications and cache files
+  reload         reload the server
+  show           show all deployed applications"
+}
+
+# ========================================================
+#   Check prerequisites
+# ========================================================
+
+if [ -z "${JBOSS_HOME}" ]; then
+  echo "[+] wildflyutils: JBOSS_HOME not defined" 1>&2
+  exit 1
+fi
+
+# ========================================================
+#   Process the options and arguments
+# ========================================================
+
+while getopts :h OPT; do
+  case "${OPT}" in
+    h)  printHelpMessage
+        exit
+        ;;
+    \?) echo "[+] wildflyutils: option \"${OPTARG}\" is unknown; see help" 1>&2
+        exit 1
+        ;;
+  esac
+done
+
+if [ "$#" -eq 0 ]; then
+  echo '[+] wildflyutils: action not specified' 1>&2
+  exit 1
+else
+  ACTION="${1}"
+  shift
+fi
+
+# ========================================================
+#   Process Action
+# ========================================================
+
+case "${ACTION}" in
+  'deploy')
+    echo '[+] wildflyutils: deploying jar...'
+    # Clear the deployments first
+    # This should only be temporary as simply deploying does not always fully
+    # redeploy the jar the first time. This should be updated in the future.
+    rm -Rf "${JBOSS_HOME}"/standalone/deployments/*
+    # sleep 2
+    if [ "$#" -eq 0 ]; then
+      echo '[+] wildflyutils: no file specified for deployment' 1>&2
+      exit 1
+    elif [ -d "${1}" ]; then
+      echo "[+] wildflyutils: cannot deploy directories" 1>&2
+      exit 1
+    elif [ ! -f "${1}" ]; then
+      echo "[+] wildflyutils: file \"${1}\" does not exist" 1>&2
+      exit 1
+    fi
+    cp "${1}" "${JBOSS_HOME}/standalone/deployments/"
+    echo "[+] wildflyutils: file \"${1}\" deployed"
+    exit
+    ;;
+
+  'undeploy')
+    echo '[+] wildflyutils: undeploying jar...'
+    if [ "$#" -eq 0 ]; then
+      echo "[+] wildflyutils: no file specified for undeployment" 1>&2
+      exit 1
+    elif [ -d "${1}" ]; then
+      echo "[+] wildflyutils: undeployment not allowed for directories" 1>&2
+      exit 1
+    fi
+    undplyFileBase="$(echo "${1}" | sed 's/.*\///')"
+    undplyFilePath="${JBOSS_HOME}/standalone/deployments/${undplyFileBase}"
+    if [ ! -f "${undplyFilePath}" ] && [ ! -f "${undplyFilePath}.deployed" ] \
+        && [ ! -f "${undplyFilePath}.failed" ]; then
+      echo "[+] wildflyutils: file \"${undplyFileBase}\" is not deployed."
+      exit
+    else
+      sudo rm "${undplyFilePath}"
+    fi
+    echo "[+] wildflyutils: file \"${undplyFilePath}\" undeployed"
+    ;;
+
+  'clear')
+    echo '[+] wildflyutils: undeploying jar and clearing WildFly cache data...'
+    sudo rm -Rf "${JBOSS_HOME}"/standalone/deployments/* && \
+    sudo sh -c "cd ${JBOSS_HOME}/standalone/; rm -Rf tmp/ log/ data/"
+    ;;
+
+  'reload')
+    echo '[+] wildflyutils: realoading WildFly server...'
+    sudo "${JBOSS_HOME}"/bin/jboss-cli.sh --connect --command=:reload
+    ;;
+esac
+
+
+
+# 
+# ============================================
+#   REFERENCES
+# ============================================
+# 
+# ~~WildFly deployment marker files:
+# https://docs.jboss.org/author/display/WFLY8/Application+deployment
+# 
+# 

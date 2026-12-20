@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "easyjobfill",
+    "slug": "easyjobfill",
+    "version": "1.1.5",
+    "orientation": "portrait",
+    "icon": "./assets/images/easyjobfill-logo.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/images/splash.png",
+      "testy": "./assets/images/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#395ecd"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.easyjobfill.app",
+      "buildNumber": "16",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "This app allows the user to upload necessary documents from the photo library.",
+        "NSSpeechRecognitionUsageDescription": "This app uses speech recognition for speech to text.",
+        "NSUserTrackingUsageDescription": "This identifier will be used to manage your personal data."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/easyjobfill-logo-adaptive-icon-foreground.png",
+        "backgroundColor": "#395ecd"
+      },
+      "package": "com.easyjobfill.app",
+      "versionCode": 13,
+      "googleServicesFile": "./assets/other/google-services.json"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 34,
+            "targetSdkVersion": 34,
+            "buildToolsVersion": "34.0.0",
+            "usesCleartextTraffic": false
+          },
+          "ios": {}
+        }
+      ],
+      [
+        "expo-tracking-transparency",
+        {
+          "userTrackingPermission": "This identifier will be used to manage your personal data."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "47a9dbe1-65b7-4957-9a77-4f102f3e1562"
+      }
+    },
+    "owner": "mmoftah"
+  }
+}
