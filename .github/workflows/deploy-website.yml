@@ -1,0 +1,105 @@
+name: Deploy website
+
+# The website (easyjobfill-website, the Next.js site at easyjobfill.com) is deployed
+# to the Vultr server over SSH. The backend and the mobile app are NOT deployed here.
+#
+# How it runs:
+#   - Manually: Actions tab > "Deploy website" > Run workflow, then pick
+#       preview   list the files that would change on the server (changes nothing)
+#       deploy    back up the live site, copy the new files, restart, check it,
+#                 and roll back automatically if the check fails
+#       rollback  restore the previous version
+#   - Automatically on every push to main that touches easyjobfill-website/,
+#     but ONLY after the repository variable AUTO_DEPLOY is set to "true".
+#
+# Required repository secrets (Settings > Secrets and variables > Actions):
+#   DEPLOY_HOST         the server's IP address or hostname
+#   DEPLOY_USER         the SSH user (the existing scripts use "root")
+#   DEPLOY_SSH_KEY      private key of a NEW key pair made just for GitHub deploys
+#   DEPLOY_KNOWN_HOSTS  (recommended) output of: ssh-keyscan -t ed25519 <server-ip>
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "What to do"
+        required: true
+        default: preview
+        type: choice
+        options:
+          - preview
+          - deploy
+          - rollback
+  push:
+    branches: [main]
+    paths:
+      - "easyjobfill-website/**"
+
+concurrency:
+  group: deploy-website
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || vars.AUTO_DEPLOY == 'true'
+    env:
+      ACTION: ${{ github.event_name == 'push' && 'deploy' || inputs.action }}
+      STAGING: /home/default/deploy-staging/easyjobfill-website
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        if: env.ACTION != 'rollback'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: easyjobfill-website/package-lock.json
+
+      - name: Check that the site builds
+        if: env.ACTION == 'deploy'
+        working-directory: easyjobfill-website
+        run: |
+          npm ci --no-audit --no-fund
+          npx next build --no-lint
+
+      - name: Set up SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::DEPLOY_KNOWN_HOSTS is not set; trusting the server key seen now."
+            ssh-keyscan -t ed25519 "$DEPLOY_HOST" > ~/.ssh/known_hosts
+          fi
+
+      - name: Upload new files to a staging folder on the server
+        if: env.ACTION != 'rollback'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$STAGING'"
+          rsync -az --delete \
+            --exclude node_modules/ --exclude .next/ --exclude .git/ \
+            -e "ssh -i $HOME/.ssh/deploy_key" \
+            easyjobfill-website/ "$DEPLOY_USER@$DEPLOY_HOST:$STAGING/"
+
+      - name: Run ${{ env.ACTION }} on the server
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
+            "bash -s -- '$ACTION' '$STAGING'" < .github/scripts/server-website.sh
+
+      - name: Clean up
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
