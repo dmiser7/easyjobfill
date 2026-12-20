@@ -27,7 +27,7 @@ on:
       java:
         description: "Java version to build with"
         required: true
-        default: "11"
+        default: "17"
         type: choice
         options:
           - "11"
