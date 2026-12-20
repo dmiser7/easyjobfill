@@ -34,7 +34,12 @@ RSYNC_EXCLUDES=(
   --exclude '.env.*'
   --exclude 'log-*.txt'
   --exclude 'src-bak*'
+  --exclude '.claude/'
 )
+
+# Compare files by content (not timestamps) and keep the server's existing
+# file owners, so a deploy only touches files whose content really changed.
+RSYNC_OPTS=(-rlpD --checksum --no-owner --no-group)
 
 log() { echo "[deploy] $*"; }
 
@@ -81,7 +86,7 @@ latest_backup() {
 restore_backup() {
   local backup="$1"
   log "Restoring backup ${backup}"
-  rsync -a --delete "${RSYNC_EXCLUDES[@]}" "${backup}/" "${SITE_DIR}/"
+  rsync "${RSYNC_OPTS[@]}" --delete "${RSYNC_EXCLUDES[@]}" "${backup}/" "${SITE_DIR}/"
   if [ -f "${backup}/.package-lock.sha" ] && ! sha256sum -c --status "${backup}/.package-lock.sha" 2>/dev/null; then
     (cd "${SITE_DIR}" && npm install --no-audit --no-fund)
   fi
@@ -90,7 +95,7 @@ restore_backup() {
 case "${ACTION}" in
   preview)
     log "Files a deploy would change (> = add/update, *deleting = remove):"
-    rsync -a --delete --dry-run --itemize-changes "${RSYNC_EXCLUDES[@]}" "${STAGING}/" "${SITE_DIR}/" \
+    rsync "${RSYNC_OPTS[@]}" --delete --dry-run --itemize-changes "${RSYNC_EXCLUDES[@]}" "${STAGING}/" "${SITE_DIR}/" \
       | grep -v '^\.d' || log "No differences."
     ;;
 
@@ -105,7 +110,7 @@ case "${ACTION}" in
     OLD_LOCK="$(sha256sum "${SITE_DIR}/package-lock.json" 2>/dev/null | cut -d' ' -f1 || true)"
 
     log "Copying the new files into ${SITE_DIR}"
-    rsync -a --delete "${RSYNC_EXCLUDES[@]}" "${STAGING}/" "${SITE_DIR}/"
+    rsync "${RSYNC_OPTS[@]}" --delete "${RSYNC_EXCLUDES[@]}" "${STAGING}/" "${SITE_DIR}/"
 
     # Same step the old manual "sync" did: make sure development mode is off
     sed -i 's/DEVELOPMENT_MODE: .*$/DEVELOPMENT_MODE: false,/' "${SITE_DIR}/src/constants/development-constants.js"
