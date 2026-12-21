@@ -67,9 +67,9 @@ Secrets: `/etc/easyjobfill/backend.env` (see SECRETS.md).
   start it while `npm run dev` is serving port 3000. It will be reused when the site
   moves to production mode.
 - The Stripe secret key was rotated on 2026-12-20; the old key (in the handover zip) is expired.
-- The old SSH key from the handover zip was removed from the main server's
-  `/root/.ssh/authorized_keys`. It is **still used** by
-  `remote-server-data/scripts/postgresql-remote-server-backup-manager.sh` to copy
-  database backups to the backup server, so it is still accepted there. To retire it:
-  make a new key for backups, install it on the backup server, update the script, then
-  remove the old key from the backup server.
+- The old SSH key from the handover zip has been retired everywhere (2026-12-20):
+  removed from the main server's and the backup server's `authorized_keys`.
+  Database backups (`postgresql-remote-server-backup-manager.sh`, every 2 days at 23:00
+  server time, to `173.199.127.3:5630:/mnt/blockstorage/database-backups`) now use a
+  new key, `remote-server-data/scripts/script-data/ejf_backup_ed25519`, which exists only
+  on the main server. The backup server accepts only that key.
