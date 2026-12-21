@@ -5,10 +5,13 @@ name: Deploy website
 #
 # How it runs:
 #   - Manually: Actions tab > "Deploy website" > Run workflow, then pick
-#       preview   list the files that would change on the server (changes nothing)
-#       deploy    back up the live site, copy the new files, restart, check it,
-#                 and roll back automatically if the check fails
-#       rollback  restore the previous version
+#       preview      list the files that would change on the server (changes nothing)
+#       test         build the production version and try it on port 3001 next to the
+#                    live site, then stop it (the live site is not touched)
+#       deploy       build the production version, back up the live site, install it,
+#                    restart it with PM2, check it, and roll back automatically if needed
+#       rollback     restore the previous version
+#       back-to-dev  emergency switch back to the old "npm run dev" setup
 #   - Automatically on every push to main that touches easyjobfill-website/,
 #     but ONLY after the repository variable AUTO_DEPLOY is set to "true".
 #
@@ -28,8 +31,10 @@ on:
         type: choice
         options:
           - preview
+          - test
           - deploy
           - rollback
+          - back-to-dev
   push:
     branches: [main]
     paths:
@@ -50,15 +55,15 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Set up Node
-        if: env.ACTION != 'rollback'
+        if: env.ACTION == 'test' || env.ACTION == 'deploy'
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 18  # same as the server
           cache: npm
           cache-dependency-path: easyjobfill-website/package-lock.json
 
-      - name: Check that the site builds
-        if: env.ACTION == 'deploy'
+      - name: Build the production version
+        if: env.ACTION == 'test' || env.ACTION == 'deploy'
         working-directory: easyjobfill-website
         run: |
           npm ci --no-audit --no-fund
@@ -81,14 +86,14 @@ jobs:
           fi
 
       - name: Upload new files to a staging folder on the server
-        if: env.ACTION != 'rollback'
+        if: env.ACTION == 'preview' || env.ACTION == 'test' || env.ACTION == 'deploy'
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
         run: |
           ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$STAGING'"
           rsync -az --delete \
-            --exclude node_modules/ --exclude .next/ --exclude .git/ \
+            --exclude node_modules/ --exclude .next/cache/ --exclude .git/ \
             -e "ssh -i $HOME/.ssh/deploy_key" \
             easyjobfill-website/ "$DEPLOY_USER@$DEPLOY_HOST:$STAGING/"
 

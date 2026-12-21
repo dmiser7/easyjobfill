@@ -9,10 +9,13 @@ still deployed by hand.
 GitHub > **Actions** > **Deploy website** > **Run workflow**, then pick:
 
 - **preview**: lists the files that would change on the server. Changes nothing.
-- **deploy**: checks that the site builds, backs up the live site, copies the new
-  files, restarts the site and checks it answers. If the check fails, the backup
-  is restored automatically.
+- **test**: builds the production version and runs it on port 3001 next to the live
+  site, loads a few pages, then stops it. The live site is not touched.
+- **deploy**: builds the production version (on GitHub), backs up the live site,
+  installs the build, restarts it with PM2 (`easyjobfill-web`, `next start` on port
+  3000) and checks a few pages. If the check fails, the backup is restored automatically.
 - **rollback**: restores the previous version.
+- **back-to-dev**: emergency switch back to the old `npm run dev` setup.
 
 ## Automatic deploys
 
@@ -22,8 +25,11 @@ into `main` that changes `easyjobfill-website/` deploys by itself.
 
 ## On the server
 
-- Live site: `/home/default/easyjobfill-website`, served by `npm run dev` on port 3000
-  behind nginx (same as before).
+- Live site: `/home/default/easyjobfill-website`, served on port 3000 behind nginx.
+  `.ejf-mode` in that folder says `production` (PM2 app `easyjobfill-web`) or `dev`.
+- The 20-minute watchdog (`remote-server-data/scripts/check-if-web-server-is-running.sh`
+  on the server) is replaced on the first production deploy with one that restarts the
+  PM2 app if the site stops answering. The old version is kept as `*.dev-mode.bak`.
 - Staging copy used during deploys: `/home/default/deploy-staging/easyjobfill-website`
 - Backups (newest 5 kept): `/home/default/deploy-backups/`
 - Files never touched by a deploy: `node_modules/`, `.next/`, `.env*`, `log-*.txt`
