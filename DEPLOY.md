@@ -52,3 +52,18 @@ It is manual only: GitHub > **Actions** > **Deploy backend** > **Run workflow**:
 
 Backups (newest 5): `/home/default/deploy-backups/backend/`.
 Secrets: `/etc/easyjobfill/backend.env` (see SECRETS.md).
+
+# Server notes (Dec 2026)
+
+- A PM2 app named `easyjobfill-prod` (`npm run start:prod` = `next build && next start`)
+  was crash-looping and rebuilding the live site's `.next` folder, which broke the site.
+  It is **stopped** (`pm2 stop easyjobfill-prod && pm2 save`), not deleted. Do not
+  start it while `npm run dev` is serving port 3000. It will be reused when the site
+  moves to production mode.
+- The Stripe secret key was rotated on 2026-12-20; the old key (in the handover zip) is expired.
+- The old SSH key from the handover zip was removed from the main server's
+  `/root/.ssh/authorized_keys`. It is **still used** by
+  `remote-server-data/scripts/postgresql-remote-server-backup-manager.sh` to copy
+  database backups to the backup server, so it is still accepted there. To retire it:
+  make a new key for backups, install it on the backup server, update the script, then
+  remove the old key from the backup server.
