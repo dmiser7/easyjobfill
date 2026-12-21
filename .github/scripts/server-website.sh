@@ -48,8 +48,18 @@ restart_site() {
   local pid
   pid="$(fuser "${PORT}/tcp" 2>/dev/null | tr -d '[:space:]' || true)"
   if [ -n "${pid}" ]; then
-    kill -9 ${pid} || true
+    # Polite stop first so Next.js also shuts down its worker processes;
+    # force it only if it is still holding the port after a few seconds.
+    kill ${pid} || true
+    for _ in 1 2 3 4 5; do
+      fuser "${PORT}/tcp" >/dev/null 2>&1 || break
+      sleep 1
+    done
+    pid="$(fuser "${PORT}/tcp" 2>/dev/null | tr -d '[:space:]' || true)"
+    [ -n "${pid}" ] && kill -9 ${pid} || true
   fi
+  # Never let a stray build overwrite the live site's .next folder
+  pkill -f "next build" || true
   sleep 1
   # Same clean-up the existing watchdog script does: stray node processes use a lot of memory
   if [ -x /home/default/remote-server-data/scripts/kill-all-node-js-processes.sh ]; then
