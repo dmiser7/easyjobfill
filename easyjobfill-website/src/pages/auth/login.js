@@ -27,6 +27,7 @@ import { useMounted } from 'src/ui/hooks/use-mounted';
 import { usePageView } from 'src/ui/hooks/use-page-view';
 import { useRouter } from 'src/ui/hooks/use-router';
 import { useSearchParams } from 'src/ui/hooks/use-search-params';
+import Alert from '@mui/material/Alert';
 import { Layout as AuthLayout } from 'src/ui/layouts/auth/classic-layout';
 import { RestApiConstants } from 'src/rest-api/new';
 
@@ -48,6 +49,7 @@ const Page = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = searchParams.get('returnTo');
+  const sessionExpired = searchParams.get('expired') === '1';
   const urlQueryParamUserName = searchParams.get('username') || undefined;
   const [configGeneralInfoDialogMessage, setConfigGeneralInfoDialogMessage] = useState();
   const [statusIsLoggingIn, setStatusIsLoggingIn] = useState(false);
@@ -156,6 +158,11 @@ const Page = () => {
                 Log in to your easyJOBFILL account.
               </Typography>
             </Stack>
+            {sessionExpired && (
+              <Alert severity="info">
+                Your session expired, so you were logged out. Please log in again.
+              </Alert>
+            )}
 
             <Stack spacing={1.25}>
               <Typography

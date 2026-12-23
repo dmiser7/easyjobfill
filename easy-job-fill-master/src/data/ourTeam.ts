@@ -3,7 +3,6 @@ import type {
 	TeamMemberProps,
 } from '@/components/sections/OurTeam';
 import Aaron from '@/images/teamMembers/Aaron.png';
-import Cindy from '@/images/teamMembers/Cindy.png';
 import Darrin from '@/images/teamMembers/Darrin.png';
 
 const teamMembers: TeamMemberProps[] = [
@@ -20,13 +19,6 @@ const teamMembers: TeamMemberProps[] = [
 		position: 'Vice President',
 		description:
 			'Aaron oversees operations and client care at DLM Professional, leveraging his extensive background in operations and relationship management. He is a University of Kentucky graduate and lives in Louisville, KY.',
-	},
-	{
-		img: Cindy,
-		name: 'Cindy-Anne Lewis',
-		position: 'Investor Relations',
-		description:
-			'Cindy-Anne brings a proven track record in global market expansion across America. She specialises in ROI-driven brand strategy, demand generation, and marketing automation to accelerate business growth.',
 	},
 ];
 

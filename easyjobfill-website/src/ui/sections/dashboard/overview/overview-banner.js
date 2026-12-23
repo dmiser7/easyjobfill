@@ -46,15 +46,15 @@ export const OverviewBanner = () => {
           sx={{ mt: 1.5 }}
           variant="h6"
         >
-          Unlock higher commission and premium tools
+          The Free plan ends January 30, 2027
         </Typography>
         <Typography
           color="text.secondary"
           sx={{ mt: 1 }}
           variant="body2"
         >
-          You're earning 30% commission. Upgrade to Basic, Semi-Pro, or Pro for up to 85%
-          commission, Promotional Lead Support, and priority support.
+          Choose a plan before January 30, 2027 to keep access to job listings and your
+          candidates. Plans start at $25/month, with up to 85% commission.
         </Typography>
         <Box sx={{ mt: 2.5 }}>
           <Button

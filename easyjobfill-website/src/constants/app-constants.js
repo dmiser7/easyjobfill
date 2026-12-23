@@ -56,6 +56,8 @@ export default {
       },
       Live: {
         ProductNameProductIdMap: {
+          'Starter - Monthly': 'prod_VrNUw253bLUQyg',
+          'Starter - Annually': 'prod_VrNUjOksSFgA2E',
           'Basic - Monthly': 'prod_RFmJ04CXTIW98v',
           'Semi Pro - Monthly': 'prod_RFmMwGPH99fcJj',
           'Pro - Monthly': 'prod_RFmM4iahUv6glR',
@@ -64,6 +66,8 @@ export default {
           'Pro - Annually': 'prod_QIkn4ynp3Gu9bW',
         },
         ProductNamePriceIdMap: {
+          'Starter - Monthly': 'price_1Upej3LIdxfKdmgTqky42F3C',
+          'Starter - Annually': 'price_1UpejsLIdxfKdmgTv11rCAw9',
           'Basic - Monthly': 'price_1QNGkhLIdxfKdmgTCLtLUVdm',
           'Semi Pro - Monthly': 'price_1QNGnPLIdxfKdmgTEWcIIkcO',
           'Pro - Monthly': 'price_1QNGnvLIdxfKdmgT53pUZmLU',

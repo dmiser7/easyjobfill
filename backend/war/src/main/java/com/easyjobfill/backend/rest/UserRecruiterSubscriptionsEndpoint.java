@@ -75,17 +75,28 @@ public class UserRecruiterSubscriptionsEndpoint {
                   "User token invalid.")));
     }
 
-    if (request == null || request.stripePriceId == null || request.stripePriceId.trim().isEmpty()) {
+    if (request == null || request.subscriptionTypeName == null || request.paymentFrequency == null) {
       return EndpointsResponseProcessor.createResponseFromCommonResponseBody(
           new CommonResponseBody(
               new ClientFatalEndpointsRequestError(
                   ClientFatalEndpointsRequestError.TYPE.INVALID_PARAMETER,
-                  "stripePriceId parameter is required.")));
+                  "subscriptionTypeName and paymentFrequency parameters are required.")));
     }
 
-    String stripePriceId = request.stripePriceId;
-    String subsTypeNameFrmtd = request.subscriptionTypeName;
-    String subscriptionTypePaymentFrequency = request.paymentFrequency;
+    String subsTypeNameFrmtd = request.subscriptionTypeName == null ? "" : request.subscriptionTypeName.trim().toLowerCase();
+    String subscriptionTypePaymentFrequency = request.paymentFrequency == null ? "" : request.paymentFrequency.trim().toLowerCase();
+
+    // Decide the Stripe price on the server from the plan and billing period, so the price
+    // charged always matches the plan that gets recorded (never trust a price sent by the browser).
+    String stripePriceId = getStripePriceIdForProduct(subsTypeNameFrmtd
+        + ("yearly".equals(subscriptionTypePaymentFrequency) ? "_annually" : "_monthly"));
+    if (stripePriceId == null || stripePriceId.isEmpty()
+        || !("monthly".equals(subscriptionTypePaymentFrequency) || "yearly".equals(subscriptionTypePaymentFrequency))) {
+      return EndpointsResponseProcessor.createResponseFromCommonResponseBody(
+          new CommonResponseBody(
+              new ClientFatalEndpointsRequestError(ClientFatalEndpointsRequestError.TYPE.INVALID_PARAMETER,
+                  "Unknown or unavailable plan.")));
+    }
 
     JSONObject userJsonObject;
     try (Connection conn = SQLManager.getConnection(false)) {
@@ -341,6 +352,10 @@ public class UserRecruiterSubscriptionsEndpoint {
    */
   private String getStripePriceIdForProduct(String product) {
     switch (product.toLowerCase()) {
+      case "starter_monthly":
+        return "price_1Upej3LIdxfKdmgTqky42F3C";
+      case "starter_annually":
+        return "price_1UpejsLIdxfKdmgTv11rCAw9";
       case "basic_monthly":
         return "price_1QNGkhLIdxfKdmgTCLtLUVdm";
       case "semi_pro_monthly":

@@ -18,31 +18,12 @@ import * as EjfApi from 'src/rest-api/new/easyjobfill-api';
 import ReducerActions from 'src/database/new/actions/reducer-actions';
 import ReduxStore from 'src/database/new/redux-store';
 import { RestApiConstants } from 'src/rest-api/new';
+import { useCandidateStatuses } from 'src/rest-api/new/app-settings-api';
 import { PropertyList } from 'src/ui/components/property-list';
 import { PropertyListItem } from 'src/ui/components/property-list-item';
 
 export const CandidateJobDetails = (props) => {
-  const CANDIDATE_STATUSES = Object.freeze([
-    { key: 'inReview', label: 'In Review' },
-    { key: 'attemptedContact', label: 'Attempted Contact' },
-    { key: 'interviewScheduled', label: 'Interview Scheduled' },
-    { key: 'noResponseFromCandidate', label: 'No Response from Candidate' },
-    { key: 'declinedOffer', label: 'Declined Offer' },
-    { key: 'acceptedOffer', label: 'Accepted Offer' },
-    { key: 'hired', label: 'Hired' },
-    { key: 'jobFilled', label: 'Job Filled' },
-    { key: 'anotherCandidateHired', label: 'Another Candidate Hired' },
-    { key: 'rejectedDoesNotMeetRequirements', label: 'Rejected Does Not Meet Requirements' },
-    {
-      key: 'rejectedMoreQualifiedCandidatesInPipeline',
-      label: 'Rejected More Qualified Candidates in Pipeline',
-    },
-    { key: 'inRetention', label: 'In Retention' },
-    { key: 'alreadyAppliedThroughAnotherSource', label: 'Already applied through another source' },
-    { key: 'followUpRequest', label: 'Follow up request' },
-    { key: 'commentAdded', label: 'Comment added' },
-    { key: 'jobOnHold', label: 'Job on hold' },
-  ]);
+  const candidateStatuses = useCandidateStatuses();
   const { candidate, onCandidateDetailsUpdateButtonClick, ...other } = props;
   const [fieldValueDropdownSelectedCandidateStatus, setFieldValueDropdownSelectedCandidateStatus] =
     useState(candidate.status);
@@ -82,7 +63,7 @@ export const CandidateJobDetails = (props) => {
               setFieldValueDropdownSelectedCandidateStatus(event.target.value);
             }}
           >
-            {CANDIDATE_STATUSES.map((item) => {
+            {candidateStatuses.optionsWith(fieldValueDropdownSelectedCandidateStatus).map((item) => {
               return (
                 <MenuItem
                   key={item.key}

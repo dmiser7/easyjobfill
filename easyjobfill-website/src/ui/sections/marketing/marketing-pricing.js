@@ -23,13 +23,18 @@ import { paths } from 'src/paths';
 
 const plans = [
   {
-    id: 'free',
-    title: 'Free',
-    price: 0,
+    id: 'starter',
+    title: 'Starter',
+    price: 25,
     icon: CardGiftcardIcon,
     accent: 'neutral',
-    description: 'Try the platform with no commitment.',
-    features: ['Access to job listings', '30% commission', 'Basic support'],
+    description: 'For freelancers and new recruiters.',
+    features: [
+      'Access to job listings',
+      '35% commission',
+      'Promotional Lead Support',
+      'Basic support',
+    ],
   },
   {
     id: 'basic',
@@ -37,7 +42,7 @@ const plans = [
     price: 49,
     icon: StarIcon,
     accent: 'primary',
-    description: 'For freelancers and new recruiters.',
+    description: 'For experienced recruiters with limited time or budget.',
     features: [
       'Access to job listings',
       '45% commission',
@@ -138,7 +143,7 @@ export const MarketingPricing = () => {
             variant="body1"
             sx={{ color: 'text.secondary', fontSize: { xs: '1rem', md: '1.1rem' }, maxWidth: 560 }}
           >
-            Start free. Upgrade anytime as your placements scale. Higher tiers unlock
+            Plans start at $25/month. Upgrade anytime as your placements scale. Higher tiers unlock
             higher commission rates and premium sourcing tools.
           </Typography>
         </Stack>

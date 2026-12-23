@@ -33,7 +33,7 @@ public class CandidateDeserializer extends StdDeserializer<Candidate> {
         String emailAddress = null;
         Date birthDate = null;
         long resumeFilePdfId = 0;
-        Candidate.Status status = null;
+        String status = null;
         String userEmployeeComment = null;
 
         if (rootJsonNode.has("id")) {
@@ -78,7 +78,11 @@ public class CandidateDeserializer extends StdDeserializer<Candidate> {
         if (rootJsonNode.has("status")) {
             // This regex replaces every capital letter with an underscore and the letter itself lowercase.
             String enumFrmtd = rootJsonNode.get("status").asText().replaceAll("([A-Z])", "_$1").toUpperCase();
-            status = Candidate.Status.valueOf(enumFrmtd);
+            // Any status key the admin has set up is allowed (letters and underscores only).
+            if (!enumFrmtd.matches("[A-Z][A-Z_]{0,79}")) {
+                throw new IllegalArgumentException("Invalid candidate status: " + rootJsonNode.get("status").asText());
+            }
+            status = enumFrmtd;
         }
         if (rootJsonNode.has("userEmployeeComment") && !rootJsonNode.get("userEmployeeComment").isNull()) {
             userEmployeeComment = rootJsonNode.get("userEmployeeComment").asText();

@@ -31,27 +31,28 @@ import { Seo } from 'src/ui/components/seo';
 import { GeneralInfoDialog } from 'src/ui/components/general-info-dialog';
 import { usePageView } from 'src/ui/hooks/use-page-view';
 import { Layout as DashboardLayout } from 'src/ui/layouts/dashboard';
+import Alert from '@mui/material/Alert';
+import { getPlanTier, mustChoosePlan, FREE_PLAN_ENDS_AT } from 'src/utils/new/plan-access';
 
-const getCurrentTier = (subscriptionType) => {
-  if (!subscriptionType) return 0;
-  const normType = subscriptionType.toLowerCase();
-  if (normType === 'free') return 0;
-  if (normType.includes('semi')) return 2;
-  if (normType.includes('pro')) return 3;
-  return 1;
-};
+const getCurrentTier = getPlanTier;
 
 const buildPlans = (billingCycle) => [
   {
-    id: 'free',
-    title: 'Free',
-    monthlyPrice: 0,
-    annualPrice: 0,
+    id: 'starter',
+    title: 'Starter',
+    monthlyPrice: 25,
+    annualPrice: 275,
     period: billingCycle === 'monthly' ? '/month' : '/year',
     icon: CardGiftcardIcon,
     accent: 'neutral',
-    features: ['Access to job listings', '30% commission', 'Basic support'],
-    tier: 0,
+    description: 'For freelancers and new recruiters.',
+    features: [
+      'Access to job listings',
+      '35% commission',
+      'Promotional Lead Support',
+      'Basic support',
+    ],
+    tier: 1,
   },
   {
     id: 'basic',
@@ -61,13 +62,14 @@ const buildPlans = (billingCycle) => [
     period: billingCycle === 'monthly' ? '/month' : '/year',
     icon: StarIcon,
     accent: 'primary',
+    description: 'For experienced recruiters with limited time or budget.',
     features: [
       'Access to job listings',
       '45% commission',
       'Promotional Lead Support',
       'Basic support',
     ],
-    tier: 1,
+    tier: 2,
   },
   {
     id: 'semi_pro',
@@ -84,7 +86,7 @@ const buildPlans = (billingCycle) => [
       'Promotional Lead Support',
       'Priority support',
     ],
-    tier: 2,
+    tier: 3,
   },
   {
     id: 'pro',
@@ -100,7 +102,7 @@ const buildPlans = (billingCycle) => [
       'Promotional Lead Support',
       'Priority support and training',
     ],
-    tier: 3,
+    tier: 4,
   },
 ];
 
@@ -155,6 +157,18 @@ const Page = () => {
     let stripePriceId;
 
     switch (subscriptionTypeKey) {
+      case 'starter_monthly':
+        subscriptionTypeName = 'Starter';
+        subscriptionTypePaymentFrequency = 'monthly';
+        stripePriceId =
+          AppConstants.ExternalServices.Stripe.Live.ProductNamePriceIdMap['Starter - Monthly'];
+        break;
+      case 'starter_annually':
+        subscriptionTypeName = 'Starter';
+        subscriptionTypePaymentFrequency = 'yearly';
+        stripePriceId =
+          AppConstants.ExternalServices.Stripe.Live.ProductNamePriceIdMap['Starter - Annually'];
+        break;
       case 'basic_monthly':
         subscriptionTypeName = 'Basic';
         subscriptionTypePaymentFrequency = 'monthly';
@@ -195,6 +209,12 @@ const Page = () => {
         setConfigShouldShowCircleLoadingBar(false);
         toast.error('Invalid subscription product.');
         return;
+    }
+
+    if (stripePriceId === '') {
+      setConfigShouldShowCircleLoadingBar(false);
+      toast.error('This plan is not available yet. Please try again later.');
+      return;
     }
 
     EjfApi.makeCreateUserRecruiterSubscriptionRequest(
@@ -255,6 +275,13 @@ const Page = () => {
                 Pick the plan that matches your placement volume. Upgrade anytime.
               </Typography>
             </Stack>
+            {mustChoosePlan(user) ? (
+              <Alert severity="info">
+                {Date.now() >= FREE_PLAN_ENDS_AT
+                  ? 'The Free plan ended on January 30, 2027. Choose a plan below to keep using easyJOBFILL.'
+                  : 'Choose a plan below to start using easyJOBFILL.'}
+              </Alert>
+            ) : null}
 
             {typeof generalInfoDialogMessage !== 'undefined' && (
               <GeneralInfoDialog
@@ -405,6 +432,15 @@ const Page = () => {
                         >
                           {plan.title}
                         </Typography>
+                        {plan.description ? (
+                          <Typography
+                            variant="body2"
+                            color="text.secondary"
+                            sx={{ mb: 1 }}
+                          >
+                            {plan.description}
+                          </Typography>
+                        ) : null}
                         <Stack
                           direction="row"
                           alignItems="baseline"

@@ -110,7 +110,7 @@ const RecruiterAgreementSnippet = () => {
                     The Recruiter will receive a commission for each candidate successfully placed,
                     based on the subscription level active at the time of candidate submission:
                     <ul>
-                      <li>Free Plan: 30%</li>
+                      <li>Starter Plan: 35%</li>
                       <li>Basic Plan: 45%</li>
                       <li>Semi-Pro Plan: 65%</li>
                       <li>Pro Plan: 85%</li>

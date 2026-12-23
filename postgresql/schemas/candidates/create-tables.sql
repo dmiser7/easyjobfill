@@ -18,7 +18,8 @@ CREATE TABLE candidates.candidate (
     other_file2_pdf_id bigint REFERENCES files.file_pdf(id) DEFAULT NULL,
     other_file3_pdf_id bigint REFERENCES files.file_pdf(id) DEFAULT NULL,
     other_file4_pdf_id bigint REFERENCES files.file_pdf(id) DEFAULT NULL,
-    status candidate_status DEFAULT 'in_review',
+    -- Stored as text so the admin can add statuses (see the candidate_statuses setting).
+    status varchar DEFAULT 'in_review',
     user_employee_comment varchar DEFAULT NULL,
     submitted_to_job_company_ids int[] DEFAULT array[]::int[],
     submitted_to_job_ids bigint[] DEFAULT array[]::bigint[],

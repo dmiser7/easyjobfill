@@ -48,7 +48,16 @@ public class UserAuthentication extends AuthenticationBase {
                 crtdAt = reslSet.getTimestamp("created_at", DateUtils.getUTCCalendar());
             }
 
-            if (authKey == null || System.currentTimeMillis() - crtdAt.getTime() > ( TimeUnits.ONE_DAY * 30L ) ) {
+            // Keep using the same key until it is about to expire. Making a new key signs the user out everywhere else
+            // (other browsers, phones, and admin "log in as" sessions), which caused random "User token invalid" errors.
+            // The old rule made a new key after 30 days while tokens stay valid for 60, so any log-in after day 30
+            // silently broke every other open session.
+            long tokenLifetimeMs = RegulationConfigurations.Internal.Authentication.userTokenLifetimeMs();
+            if (tokenLifetimeMs <= 0) {
+                tokenLifetimeMs = TimeUnits.ONE_DAY * 30L;
+            }
+            long renewWhenOlderThanMs = Math.max(tokenLifetimeMs - TimeUnits.ONE_DAY * 2L, tokenLifetimeMs / 2L);
+            if (authKey == null || crtdAt == null || System.currentTimeMillis() - crtdAt.getTime() > renewWhenOlderThanMs) {
                 authKey = Base64.encodeBase64String(s128BitKeyGenerator.generateKey().getEncoded());
                 prepStmt = conn.prepareStatement("INSERT INTO " + tableName +
                         " (user_" + userAccountTypeFrmtd + "_id,authentication_key,created_at) VALUES (?,?,?) ON CONFLICT (user_" + userAccountTypeFrmtd + "_id) DO UPDATE SET" +
@@ -108,7 +117,7 @@ public class UserAuthentication extends AuthenticationBase {
                                 reslSet.getString("authentication_key"), userId, token);
                         return false;
                     }
-                    Date crtdAt = reslSet.getTimestamp("created_at");
+                    Date crtdAt = reslSet.getTimestamp("created_at", DateUtils.getUTCCalendar());
                     if (!tokenSplitArray[1].equals(Base64.encodeBase64String(new JSONObject().put("created_at",
                             crtdAt.getTime()).toString().getBytes()))) {
                         LOGGER.trace("Token not authenticated: Does not match base 64 encoded string: {}", token);

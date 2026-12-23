@@ -9,7 +9,7 @@ CREATE SCHEMA users;
 
 -- user_account_type might not be used in this SQL file, but it is used in others.
 CREATE TYPE user_account_type AS ENUM ('admin', 'recruiter', 'employee', 'search_firm');
-CREATE TYPE subscription_type AS ENUM ('free', 'basic', 'semi_pro', 'pro');
+CREATE TYPE subscription_type AS ENUM ('free', 'starter', 'basic', 'semi_pro', 'pro');
 CREATE TYPE subscription_payment_method AS ENUM ('credit_card', 'paypal');
 CREATE TYPE subscription_payment_frequency AS ENUM ('weekly', 'bi_weekly', 'monthly', 'yearly');
 
