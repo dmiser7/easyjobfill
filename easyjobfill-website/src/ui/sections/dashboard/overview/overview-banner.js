@@ -1,3 +1,4 @@
+import AlertTriangleIcon from '@untitled-ui/icons-react/build/esm/AlertTriangle';
 import ArrowRightIcon from '@untitled-ui/icons-react/build/esm/ArrowRight';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -24,22 +25,28 @@ export const OverviewBanner = () => {
     >
       <Box
         sx={{
-          width: 180,
+          alignItems: 'center',
+          backgroundColor: 'warning.lightest',
+          border: (theme) => `1px solid ${theme.palette.warning.main}`,
+          borderRadius: '50%',
+          color: 'warning.main',
+          display: 'flex',
           flexShrink: 0,
-          '& img': { width: '100%' },
+          height: 96,
+          justifyContent: 'center',
+          width: 96,
         }}
       >
-        <img
-          alt=""
-          src="/assets/person-standing.png"
-        />
+        <SvgIcon sx={{ fontSize: 48 }}>
+          <AlertTriangleIcon />
+        </SvgIcon>
       </Box>
       <Box sx={{ flexGrow: 1 }}>
         <Typography
-          color="accent.dark"
+          color="warning.dark"
           variant="overline"
         >
-          You're on the Free plan
+          Important notice
         </Typography>
         <Typography
           color="text.primary"

@@ -57,7 +57,7 @@ const plans = [
     icon: RocketLaunchIcon,
     accent: 'accent',
     popular: true,
-    description: 'For experienced recruiters scaling up.',
+    description: 'For advanced recruiters with more budget for lead flow.',
     features: [
       'Access to job listings',
       '65% commission',
@@ -71,7 +71,7 @@ const plans = [
     price: 549,
     icon: WorkspacePremiumIcon,
     accent: 'primary',
-    description: 'For top performers with demonstrated success.',
+    description: 'For highly advanced recruiters with proven success and the budget to make regular placements.',
     features: [
       'Access to job listings',
       '85% commission',

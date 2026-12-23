@@ -74,6 +74,7 @@ const buildPlans = (billingCycle) => [
   {
     id: 'semi_pro',
     title: 'Semi-Pro',
+    description: 'For advanced recruiters with more budget for lead flow.',
     monthlyPrice: 199,
     annualPrice: 2189,
     period: billingCycle === 'monthly' ? '/month' : '/year',
@@ -91,6 +92,7 @@ const buildPlans = (billingCycle) => [
   {
     id: 'pro',
     title: 'Pro',
+    description: 'For highly advanced recruiters with proven success and the budget to make regular placements.',
     monthlyPrice: 549,
     annualPrice: 6039,
     period: billingCycle === 'monthly' ? '/month' : '/year',
