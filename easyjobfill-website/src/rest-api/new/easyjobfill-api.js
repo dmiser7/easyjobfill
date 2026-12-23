@@ -793,6 +793,20 @@ export async function makeMultipleProxiedRequestsRequestAsync(
   );
 }
 
+let sIsHandlingExpiredSession = false;
+
+function handleExpiredSession() {
+  if (sIsHandlingExpiredSession) return;
+  sIsHandlingExpiredSession = true;
+  // Imported lazily to avoid a circular import (app-utils imports this file).
+  import('src/utils/new/app-utils')
+    .then((AppUtils) => AppUtils.logOutUser())
+    .catch(() => {})
+    .finally(() => {
+      window.location.assign('/auth/login?expired=1');
+    });
+}
+
 /*
     =============================================
         Main request function
@@ -877,6 +891,11 @@ async function makeRequestAsync(
             formData.append('file', file);
           });
         }
+        if (requestBody.uploadNamedFiles) {
+          Object.entries(requestBody.uploadNamedFiles).forEach(([key, file]) => {
+            if (file) formData.append(key, file);
+          });
+        }
         // Note: When using "multipart/form-data", you have to pass all
         //       other parameters as strings. Sending JSON objects causes
         //       the whole request to fail.
@@ -924,6 +943,24 @@ async function makeRequestAsync(
     }
 
     if (respBodyJson.error) {
+      // The saved log-in is no longer accepted by the server (for example it expired, or the account
+      // logged in again somewhere that replaced it). Log out cleanly instead of showing
+      // "User token invalid" on whatever the user was doing.
+      if (
+        respBodyJson.error.type === 'UNAUTHORIZED' &&
+        /user token invalid/i.test(respBodyJson.error.message || '') &&
+        requestType !== RequestType.LOG_IN_USER &&
+        requestType !== RequestType.ADD_AND_LOG_IN_USER &&
+        typeof window !== 'undefined'
+      ) {
+        ReduxStore.dispatch(
+          ReducerActions.EjfRequestMetadata.setIsCurrentlyBeingMade(requestType.uri, false)
+        );
+        callback(false, respBodyJson, 'Your session expired. Please log in again.');
+        Logger.logWarn(LOG_TAG, 'Session expired for request ' + uri);
+        handleExpiredSession();
+        return;
+      }
       let userMesg =
         typeof respBodyJson.error.message === 'undefined'
           ? 'Error received.'

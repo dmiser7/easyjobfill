@@ -62,9 +62,31 @@ public class CandidatesEndpoint {
 
 		    Map<String, List<InputPart>> requestFormDataKeyValueMap = input.getFormDataMap();
         List<Long> insertedFileIds = new ArrayList<>();
-        if (requestFormDataKeyValueMap.containsKey("file")) {
-            List<InputPart> fileInputParts = requestFormDataKeyValueMap.get("file");
-            for (InputPart fileInputPart : fileInputParts) {
+        // Each document has its own upload button on the website. Resume/CV and Interview Notes are required,
+        // the Cover Letter is optional. The file name gets a label so the employer can tell them apart.
+        String[][] namedFileKeys = {
+                { "resume_file", "Resume - ", "true" },
+                { "interview_notes_file", "Interview Notes - ", "true" },
+                { "cover_letter_file", "Cover Letter - ", "false" },
+        };
+        for (String[] namedFileKey : namedFileKeys) {
+            boolean isRequired = Boolean.parseBoolean(namedFileKey[2]);
+            List<InputPart> parts = requestFormDataKeyValueMap.get(namedFileKey[0]);
+            if (isRequired && (parts == null || parts.isEmpty())) {
+                String what = "resume_file".equals(namedFileKey[0]) ? "resume/CV" : "interview notes";
+                return EndpointsResponseProcessor.createResponseFromCommonResponseBody(
+                        EndpointsResponseProcessor.processClientFatalEndpointsRequestErrorAndGetCommonResponseBody(reqs, hh,
+                                new ClientFatalEndpointsRequestError(INVALID_PARAMETER,
+                                        "Please upload the candidate's " + what + ". If you just saw this after an update, refresh the page and try again.")));
+            }
+        }
+        for (String[] namedFileKey : namedFileKeys) {
+            List<InputPart> fileInputParts = requestFormDataKeyValueMap.get(namedFileKey[0]);
+            if (fileInputParts == null || fileInputParts.isEmpty()) {
+                continue;
+            }
+            // One file per button.
+            for (InputPart fileInputPart : fileInputParts.subList(0, 1)) {
                 String uploadFileName = null;
                 byte[] uploadFileBytes = null;
                 try {
@@ -89,7 +111,7 @@ public class CandidatesEndpoint {
                 try (Connection conn = SQLManager.getConnection(false)) {
                     PreparedStatement prepStmt = conn.prepareStatement("INSERT INTO " + DbConstants.SQL.Files.TBL_FILE_PDF +
                             " (name,pdf_file,size_megabytes) VALUES (?,?,?) RETURNING id");
-                    prepStmt.setString(1, uploadFileName);
+                    prepStmt.setString(1, namedFileKey[1] + uploadFileName);
                     prepStmt.setBinaryStream(2, new ByteArrayInputStream(uploadFileBytes), uploadFileBytes.length);
                     prepStmt.setDouble(3, uploadFileBytes.length / (double) 1000000);
                     prepStmt.execute();
@@ -106,12 +128,7 @@ public class CandidatesEndpoint {
                                             "Failed to insert file in #addCandidateRequest(): {}", e.toString())));
                 }
             }
-      } else {
-          return EndpointsResponseProcessor.createResponseFromCommonResponseBody(
-                  EndpointsResponseProcessor.processServerFatalEndpointsRequestErrorAndGetCommonResponseBody(
-                          new ServerFatalEndpointsRequestError(ServerFatalEndpointsRequestError.TYPE.HTTP_REQUEST_DATA_PROCESSING,
-                                  "Failed to get form data in addCandidateRequest(): No file provided")));
-      }
+        }
 
         List<InputPart> dataInputParts = requestFormDataKeyValueMap.get("data");
         InputPart dataInputPart = dataInputParts.get(0);
@@ -174,63 +191,44 @@ public class CandidatesEndpoint {
                                 new ClientFatalEndpointsRequestError(RESOURCE_DOES_NOT_EXIST, "Job with ID \"{}\" not found.", jobId)));
             }
 
-            JSONObject finalFoundCandtJsonObje = null;
-            long existingCandidateId = 0;
-            JSONArray foundCandtsJsonArray = executeGetCandidatesByCountryCodePhoneNumberQuery(conn, newCandidate.getCountryCode(), newCandidate.getPhoneNumber());
-            for (int i = 0; i < foundCandtsJsonArray.length(); i++) {
-                JSONObject foundCandtJsonObje = foundCandtsJsonArray.getJSONObject(i);
-                String firstNameFrmtd = foundCandtJsonObje.getString("firstName").toLowerCase();
-                String lastNameFrmtd = foundCandtJsonObje.getString("lastName").toLowerCase();
-                if (firstNameFrmtd.equals(newCandidate.getFirstName().toLowerCase()) && lastNameFrmtd.equals(newCandidate.getLastName().toLowerCase())) {
-                    finalFoundCandtJsonObje = foundCandtJsonObje;
-                    existingCandidateId = foundCandtJsonObje.getLong("id");
-                    break;
-                } else {
-                    // Note: The database does not require candidate phone numbers to be unique.
-                    //return EndpointsResponseProcessor.createResponseFromCommonResponseBody(new CommonResponseBody(
-                    //        new ClientGeneralEndpointsRequestError(ClientGeneralEndpointsRequestError.TYPE.ALREADY_EXISTS,
-                    //                "A candidate with phone number \"" + newCandidate.getPhoneNumber() + "\" already exists.")));
+            // A candidate submitted to several jobs used to be merged into one record: the newest upload replaced
+            // the earlier documents, and status/comments were shared between unrelated jobs and employers.
+            // Now every submission to a job is its own record. The same person can't be submitted twice to the same job.
+            JSONArray matchingCandtsJsonArray = new JSONArray();
+            JSONArray byPhoneJsonArray = executeGetCandidatesByCountryCodePhoneNumberQuery(conn, newCandidate.getCountryCode(), newCandidate.getPhoneNumber());
+            JSONArray byEmailJsonArray = executeGetCandidatesByEmailAddressQuery(conn, newCandidate.getEmailAddress());
+            for (JSONArray foundArray : new JSONArray[] { byPhoneJsonArray, byEmailJsonArray }) {
+                for (int i = 0; i < foundArray.length(); i++) {
+                    matchingCandtsJsonArray.put(foundArray.getJSONObject(i));
                 }
             }
-            if (existingCandidateId == 0) {
-                foundCandtsJsonArray = executeGetCandidatesByEmailAddressQuery(conn, newCandidate.getEmailAddress());
-                for (int i = 0; i < foundCandtsJsonArray.length(); i++) {
-                    JSONObject foundCandtJsonObje = foundCandtsJsonArray.getJSONObject(i);
-                    String firstNameFrmtd = foundCandtJsonObje.getString("firstName").toLowerCase();
-                    String lastNameFrmtd = foundCandtJsonObje.getString("lastName").toLowerCase();
-                    if (firstNameFrmtd.equals(newCandidate.getFirstName().toLowerCase()) && lastNameFrmtd.equals(newCandidate.getLastName().toLowerCase())) {
-                    finalFoundCandtJsonObje = foundCandtJsonObje;
-                        existingCandidateId = foundCandtJsonObje.getLong("id");
-                        break;
-                    } else {
-                        // Note: The database does not require candidate email addresses to be unique.
-                        //return EndpointsResponseProcessor.createResponseFromCommonResponseBody(new CommonResponseBody(
-                        //        new ClientGeneralEndpointsRequestError(ClientGeneralEndpointsRequestError.TYPE.ALREADY_EXISTS,
-                        //                "A candidate with email address \"" + newCandidate.getEmailAddress() + "\" already exists.")));
+            for (int i = 0; i < matchingCandtsJsonArray.length(); i++) {
+                JSONObject foundCandtJsonObje = matchingCandtsJsonArray.getJSONObject(i);
+                boolean sameName = foundCandtJsonObje.getString("firstName").equalsIgnoreCase(newCandidate.getFirstName().trim())
+                        && foundCandtJsonObje.getString("lastName").equalsIgnoreCase(newCandidate.getLastName().trim());
+                if (!sameName || !foundCandtJsonObje.has("submittedToJobIds")) {
+                    continue;
+                }
+                JSONArray foundJobIds = foundCandtJsonObje.getJSONArray("submittedToJobIds");
+                for (int j = 0; j < foundJobIds.length(); j++) {
+                    if (foundJobIds.getLong(j) == jobId) {
+                        conn.commit();
+                        return EndpointsResponseProcessor.createResponseFromCommonResponseBody(
+                                EndpointsResponseProcessor.processClientFatalEndpointsRequestErrorAndGetCommonResponseBody(reqs, hh,
+                                        new ClientFatalEndpointsRequestError(INVALID_PARAMETER,
+                                                "This candidate has already been submitted to this job.")));
                     }
                 }
             }
+            long existingCandidateId = 0;
+            JSONObject finalFoundCandtJsonObje = null;
 
-            Integer[] submittedToJobCompanyIdsIntegerArray;
-            Long[] submittedToJobIdsLongArray;
-            if (existingCandidateId != 0) {
-                JSONArray submittedToJobCompanyIdsJsonArray = finalFoundCandtJsonObje.getJSONArray("submittedToJobCompanyIds");
-                int[] submittedToJobCompanyIds = JsonUtils.ConvertUtils.convertJsonArrayToIntArray(submittedToJobCompanyIdsJsonArray);
-                submittedToJobCompanyIds = ArrayUtils.AddUtils.appendItemToIntegerArray(submittedToJobCompanyIds, jobJsonObje.getInt("companyId"), false);
-                submittedToJobCompanyIdsIntegerArray = ArrayUtils.ConvertUtils.convertIntPrimitiveArrayToIntegerObjectArray(submittedToJobCompanyIds);
-
-                JSONArray submittedToJobIdsJsonArray = finalFoundCandtJsonObje.getJSONArray("submittedToJobIds");
-                long[] submittedToJobIds = JsonUtils.ConvertUtils.convertJsonArrayToLongArray(submittedToJobIdsJsonArray);
-                submittedToJobIds = ArrayUtils.AddUtils.appendItemToLongArray(submittedToJobIds, jobId, false);
-                submittedToJobIdsLongArray = ArrayUtils.ConvertUtils.convertLongPrimitiveArrayToLongObjectArray(submittedToJobIds);
-            } else {
-                submittedToJobCompanyIdsIntegerArray = ArrayUtils.ConvertUtils.convertIntPrimitiveArrayToIntegerObjectArray(
-                        new int[] { jobJsonObje.getInt("companyId") }
-                );
-                submittedToJobIdsLongArray = ArrayUtils.ConvertUtils.convertLongPrimitiveArrayToLongObjectArray(
-                        new long[] { jobId }
-                );
-            }
+            Integer[] submittedToJobCompanyIdsIntegerArray = ArrayUtils.ConvertUtils.convertIntPrimitiveArrayToIntegerObjectArray(
+                    new int[] { jobJsonObje.getInt("companyId") }
+            );
+            Long[] submittedToJobIdsLongArray = ArrayUtils.ConvertUtils.convertLongPrimitiveArrayToLongObjectArray(
+                    new long[] { jobId }
+            );
 
             long fileId = 0;
             if (existingCandidateId != 0) {

@@ -37,6 +37,19 @@ import { paths } from 'src/paths';
 import { wait } from 'src/utils/old/wait';
 import * as StringUtils from 'src/utils/new/string-utils';
 
+const CANDIDATE_DOCUMENT_SLOTS = Object.freeze([
+  { key: 'resume_file', label: 'Resume / CV', required: true },
+  { key: 'interview_notes_file', label: 'Interview Notes', required: true },
+  { key: 'cover_letter_file', label: 'Cover Letter', required: false },
+]);
+
+const CANDIDATE_DOCUMENT_ACCEPT = {
+  'application/pdf': ['.pdf'],
+  'application/msword': ['.doc', '.dot'],
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+  'image/*': [],
+};
+
 export const CandidateEditForm = (props) => {
   const candidateStatuses = useCandidateStatuses();
   const router = useRouter();
@@ -80,6 +93,8 @@ export const CandidateEditForm = (props) => {
       typeof paramCandidate === 'undefined' ? (candidateStatuses.options[0]?.key || 'inReview') : paramCandidate.status
     );
   const [fieldValueSelectedFiles, setFieldValueSelectedFiles] = useState([]);
+  // New candidates: one file per document type.
+  const [fieldValueDocumentFiles, setFieldValueDocumentFiles] = useState({});
 
   const NAME_REGEXP = /^([a-zA-Z\(\)\-\s]{2,})$/;
   const PHONE_NUMBER_REGEXP =
@@ -373,59 +388,113 @@ export const CandidateEditForm = (props) => {
                 <FormHelperText error>Candidate status is required.</FormHelperText>
               </Box>
             )}
-            <Grid
-              container
-              spacing={3}
-            >
-              <Grid
-                xs={12}
-                md={4}
-              >
-                <Stack spacing={1}>
-                  <Typography variant="h6">
-                    {typeof paramCandidate !== 'undefined' ? 'Update Attachments' : 'Attachments'}
+            {typeof paramCandidate === 'undefined' ? (
+              <Stack spacing={3}>
+                <Stack spacing={0.5}>
+                  <Typography variant="h6">Documents</Typography>
+                  <Typography
+                    color="text.secondary"
+                    variant="body2"
+                  >
+                    The resume/CV and interview notes are required. A cover letter is optional.
                   </Typography>
-                  {true && (
-                    <Typography
-                      color="text.secondary"
-                      variant="body2"
-                    >
-                      {typeof paramCandidate !== 'undefined'
-                        ? 'Choose files.'
-                        : 'Please upload the candidate resume and any other applicable documents'}
-                    </Typography>
-                  )}
                 </Stack>
-              </Grid>
-              <Grid
-                xs={12}
-                md={8}
+                {CANDIDATE_DOCUMENT_SLOTS.map((slot) => (
+                  <Grid
+                    container
+                    spacing={3}
+                    key={slot.key}
+                  >
+                    <Grid
+                      xs={12}
+                      md={4}
+                    >
+                      <Typography variant="subtitle1">
+                        {slot.label}
+                        {slot.required ? ' *' : ' (optional)'}
+                      </Typography>
+                    </Grid>
+                    <Grid
+                      xs={12}
+                      md={8}
+                    >
+                      <FileDropzone
+                        accept={CANDIDATE_DOCUMENT_ACCEPT}
+                        multiple={false}
+                        maxFiles={1}
+                        caption=""
+                        files={fieldValueDocumentFiles[slot.key] ? [fieldValueDocumentFiles[slot.key]] : []}
+                        onDrop={(newFiles) => {
+                          if (newFiles && newFiles.length > 0) {
+                            setFieldValueDocumentFiles((prev) => ({ ...prev, [slot.key]: newFiles[0] }));
+                          }
+                        }}
+                        onRemove={() =>
+                          setFieldValueDocumentFiles((prev) => ({ ...prev, [slot.key]: undefined }))
+                        }
+                        onRemoveAll={() =>
+                          setFieldValueDocumentFiles((prev) => ({ ...prev, [slot.key]: undefined }))
+                        }
+                      />
+                    </Grid>
+                  </Grid>
+                ))}
+              </Stack>
+            ) : (
+            <Grid
+                container
+                spacing={3}
               >
-                <FileDropzone
-                  accept={{
-                    'application/pdf': ['.pdf'],
-                    'application/msword': ['.doc', '.dot'],
-                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': [
-                      '.docx',
-                    ],
-                    'application/vnd.ms-excel': ['.xls', '.xlt', '.xla'],
-                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
-                    'application/vnd.ms-powerpoint': ['.ppt', '.pps', '.pot'],
-                    'application/vnd.openxmlformats-officedocument.presentationml.presentation': [
-                      '.pptx',
-                    ],
-                    'image/*': [],
-                  }}
-                  multiple={true}
-                  maxFiles={5}
-                  caption=""
-                  files={fieldValueSelectedFiles}
-                  onDrop={handleFilesDrop}
-                  onRemove={handleFileRemove}
-                  onRemoveAll={handleFilesRemoveAll}
-                />
+                <Grid
+                  xs={12}
+                  md={4}
+                >
+                  <Stack spacing={1}>
+                    <Typography variant="h6">
+                      {typeof paramCandidate !== 'undefined' ? 'Update Attachments' : 'Attachments'}
+                    </Typography>
+                    {true && (
+                      <Typography
+                        color="text.secondary"
+                        variant="body2"
+                      >
+                        {typeof paramCandidate !== 'undefined'
+                          ? 'Choose files.'
+                          : 'Please upload the candidate resume and any other applicable documents'}
+                      </Typography>
+                    )}
+                  </Stack>
+                </Grid>
+                <Grid
+                  xs={12}
+                  md={8}
+                >
+                  <FileDropzone
+                    accept={{
+                      'application/pdf': ['.pdf'],
+                      'application/msword': ['.doc', '.dot'],
+                      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': [
+                        '.docx',
+                      ],
+                      'application/vnd.ms-excel': ['.xls', '.xlt', '.xla'],
+                      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+                      'application/vnd.ms-powerpoint': ['.ppt', '.pps', '.pot'],
+                      'application/vnd.openxmlformats-officedocument.presentationml.presentation': [
+                        '.pptx',
+                      ],
+                      'image/*': [],
+                    }}
+                    multiple={true}
+                    maxFiles={5}
+                    caption=""
+                    files={fieldValueSelectedFiles}
+                    onDrop={handleFilesDrop}
+                    onRemove={handleFileRemove}
+                    onRemoveAll={handleFilesRemoveAll}
+                  />
+                </Grid>
               </Grid>
-            </Grid>
+            )}
           </Stack>
         </CardContent>
         <Stack
@@ -467,13 +536,13 @@ export const CandidateEditForm = (props) => {
                 setGeneralInfoDialogMessage('Please add a last name.');
               } else if (!NAME_REGEXP.test(fieldValueLastName)) {
                 setGeneralInfoDialogMessage('Last name is invalid.');
+              } else if (typeof paramCandidate === 'undefined' && !fieldValueDocumentFiles.resume_file) {
+                setGeneralInfoDialogMessage("Please upload the candidate's resume/CV.");
               } else if (
                 typeof paramCandidate === 'undefined' &&
-                fieldValueSelectedFiles.length === 0
+                !fieldValueDocumentFiles.interview_notes_file
               ) {
-                setGeneralInfoDialogMessage(
-                  'Please upload the candidate resume and any other applicable documents.'
-                );
+                setGeneralInfoDialogMessage('Please upload the interview notes.');
               } else {
                 let firstNameFrmtd = fieldValueFirstName.trim();
                 let lastNameFrmtd = fieldValueLastName.trim();
@@ -507,7 +576,15 @@ export const CandidateEditForm = (props) => {
                     },
                   },
                 };
-                if (fieldValueSelectedFiles.length > 0) {
+                if (typeof paramCandidate === 'undefined') {
+                  // Each document goes up under its own name so the server knows which is which.
+                  newCandidate.uploadNamedFiles = {};
+                  for (const slot of CANDIDATE_DOCUMENT_SLOTS) {
+                    if (fieldValueDocumentFiles[slot.key]) {
+                      newCandidate.uploadNamedFiles[slot.key] = fieldValueDocumentFiles[slot.key];
+                    }
+                  }
+                } else if (fieldValueSelectedFiles.length > 0) {
                   newCandidate.uploadFile = fieldValueSelectedFiles;
                 }
 

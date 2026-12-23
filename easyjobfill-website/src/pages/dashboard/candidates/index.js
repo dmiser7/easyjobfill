@@ -88,18 +88,27 @@ const useCandidatesStore = (filterAndPageManagementState) => {
             .jobs;
       }
 
+      // One row per job submission. A person submitted to two jobs shows as two rows,
+      // each with its own job, so submissions to different jobs are never mixed together.
       let candidatesFilteredArray = [];
       for (const job of jobsArray) {
-        if (filterAndPageManagementState.filters.jobId === -1) {
-          candidatesFilteredArray = candidatesFilteredArray.concat(job.candidates);
-        } else if (job.id === filterAndPageManagementState.filters.jobId) {
-          candidatesFilteredArray = job.candidates;
-          break;
+        if (
+          filterAndPageManagementState.filters.jobId !== -1 &&
+          job.id !== filterAndPageManagementState.filters.jobId
+        ) {
+          continue;
+        }
+        for (const jobCandidate of job.candidates || []) {
+          candidatesFilteredArray.push({
+            ...jobCandidate,
+            rowKey: jobCandidate.id + '-' + job.id,
+            rowJobId: job.id,
+            rowJobTitle: job.title,
+          });
         }
       }
       candidatesFilteredArray = candidatesFilteredArray.filter(
-        (item, index, self) =>
-          index === self.findIndex((t) => t.id === item.id)
+        (item, index, self) => index === self.findIndex((t) => t.rowKey === item.rowKey)
       );
 
       if (
@@ -138,17 +147,9 @@ const useCandidatesStore = (filterAndPageManagementState) => {
 
       let _candIdJobNamesSubmittedToMap = {};
       for (const _candidate of candidatesFilteredArray) {
-        let jobs = [];
-        for (const job of jobsArray) {
-          for (const _candidate2 of job.candidates) {
-            if (_candidate2.id === _candidate.id) {
-              jobs.push({ id: job.id, title: job.title });
-              break;
-            }
-          }
-        }
-
-        _candIdJobNamesSubmittedToMap[_candidate.id] = jobs;
+        _candIdJobNamesSubmittedToMap[_candidate.rowKey] = [
+          { id: _candidate.rowJobId, title: _candidate.rowJobTitle },
+        ];
       }
 
       if (isMounted()) {

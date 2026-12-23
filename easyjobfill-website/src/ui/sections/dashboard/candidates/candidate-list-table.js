@@ -114,23 +114,25 @@ export const CandidateListTable = (props) => {
           <TableBody>
             {items.map((candidate) => {
               const fullName = candidate.firstName + ' ' + candidate.lastName;
-              const submittedJobs = candidateIdJobNamesSubmittedToMap[candidate.id] || [];
+              const rowKey = candidate.rowKey || candidate.id;
+              const rowJobId = candidate.rowJobId || candidate.submittedToJobIds[0];
+              const submittedJobs = candidateIdJobNamesSubmittedToMap[rowKey] || [];
               const detailsHref =
                 paths.dashboard.candidates.details +
                 '?jobId=' +
-                candidate.submittedToJobIds[0] +
+                rowJobId +
                 '&candidateId=' +
                 candidate.id;
               const editHref =
                 paths.dashboard.candidates.edit +
                 '?jobId=' +
-                candidate.submittedToJobIds[0] +
+                rowJobId +
                 '&candidateId=' +
                 candidate.id;
               return (
                 <TableRow
                   hover
-                  key={candidate.id}
+                  key={rowKey}
                 >
                   <TableCell>
                     <Stack
