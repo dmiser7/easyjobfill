@@ -292,7 +292,7 @@ export const MarketingPricing = () => {
                       fullWidth
                       sx={{ mt: 3, py: 1.25, fontWeight: 600 }}
                     >
-                      Sign up free
+                      Get started
                     </Button>
                   </CardContent>
                 </Card>

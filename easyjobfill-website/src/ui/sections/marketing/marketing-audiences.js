@@ -30,7 +30,7 @@ const audiences = [
       'Up to 85% commission on placements',
       'Free training, onboarding, and direct support',
     ],
-    cta: 'Sign up free',
+    cta: 'Get started',
     href: `${paths.auth.register}?accountType=recruiter`,
     primary: true,
   },

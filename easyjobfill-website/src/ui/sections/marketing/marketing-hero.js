@@ -167,7 +167,7 @@ export const MarketingHero = () => (
                 }
                 sx={{ fontWeight: 600, py: 1.5, px: 3 }}
               >
-                Sign up free
+                Get started
               </Button>
               <Button
                 component={RouterLink}
