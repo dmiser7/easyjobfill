@@ -56,6 +56,9 @@ export const paths = {
     adminUserLogIn: {
       index: '/dashboard/admin-user-log-in',
     },
+    adminSettings: {
+      index: '/dashboard/admin-settings',
+    },
     accountSettings: {
       index: '/dashboard/account-settings',
     },

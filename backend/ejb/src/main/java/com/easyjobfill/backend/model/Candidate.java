@@ -13,6 +13,10 @@ import java.util.Date;
 @JsonSerialize(using = CandidateSerializer.class)
 @JsonDeserialize(using = CandidateDeserializer.class)
 public class Candidate {
+    /**
+     * The original built-in statuses. Statuses are now stored as text (for example "IN_REVIEW")
+     * so admins can add their own from the website; this list is kept for reference.
+     */
     public enum Status {
         IN_REVIEW,
         ATTEMPTED_CONTACT,
@@ -40,7 +44,7 @@ public class Candidate {
     private String emailAddress;
     private Date birthDate;
     private long resumeFilePdfId;
-    private Status status;
+    private String status;
     private String userEmployeeComment;
     private int[] submittedToJobCompanyIds;
     private long[] submittedToJobIds;
@@ -49,7 +53,7 @@ public class Candidate {
     public Candidate() { }
 
     public Candidate(long id, String firstName, String lastName, int countryCode, String phoneNumber,
-                     String emailAddress, Date birthDate, long resumeFilePdfId, Status status,
+                     String emailAddress, Date birthDate, long resumeFilePdfId, String status,
                      String userEmployeeComment, int[] submittedToJobCompanyIds,
                      long[] submittedToJobIds, long submittedByUserRecruiterId) {
         this.id = id;
@@ -131,11 +135,11 @@ public class Candidate {
         this.resumeFilePdfId = resumeFilePdfId;
     }
 
-    public Status getStatus() {
+    public String getStatus() {
         return status;
     }
 
-    public void setStatus(Status status) {
+    public void setStatus(String status) {
         this.status = status;
     }
 

@@ -4,6 +4,8 @@ import SvgIcon from '@mui/material/SvgIcon';
 
 import HelpCircle from '@untitled-ui/icons-react/build/esm/HelpCircle';
 import Settings04Icon from '@untitled-ui/icons-react/build/esm/Settings04';
+import Link01Icon from '@untitled-ui/icons-react/build/esm/Link01';
+import Edit05Icon from '@untitled-ui/icons-react/build/esm/Edit05';
 
 import Building04Icon from 'src/ui/icons/untitled-ui/duocolor/building-04';
 import CreditCard01Icon from 'src/ui/icons/untitled-ui/duocolor/credit-card-01';
@@ -17,6 +19,8 @@ import Users03Icon from 'src/ui/icons/untitled-ui/duocolor/users-03';
 
 import { paths } from 'src/paths';
 import { RestApiConstants } from 'src/rest-api/new';
+import { APP_SETTING_IDS, useAppSetting } from 'src/rest-api/new/app-settings-api';
+import { DEFAULT_SIDE_MENU_ITEMS } from 'src/constants/default-app-settings';
 
 const icon = (Component) => (
   <SvgIcon fontSize="small">
@@ -24,10 +28,21 @@ const icon = (Component) => (
   </SvgIcon>
 );
 
+const MENU_ICONS = {
+  link: Link01Icon,
+  file: File01Icon,
+  form: File04,
+  video: PlayCircle,
+  chart: LineChartUp04Icon,
+};
+
+const isExternalUrl = (url) => /^https?:\/\//i.test(url || '') || /\.[a-z0-9]{2,5}$/i.test(url || '');
+
 export const useSections = () => {
   const logInUser = useSelector(
     (state) => state.ejfRequestData?.[RestApiConstants.RequestUris.LOG_IN_USER]
   );
+  const resourceMenuItems = useAppSetting(APP_SETTING_IDS.SIDE_MENU, DEFAULT_SIDE_MENU_ITEMS);
 
   return useMemo(() => {
     const user = logInUser?.user;
@@ -48,6 +63,11 @@ export const useSections = () => {
             title: 'User Log In',
             path: paths.dashboard.adminUserLogIn.index,
             icon: icon(Users03Icon),
+          },
+          {
+            title: 'Site Settings',
+            path: paths.dashboard.adminSettings.index,
+            icon: icon(Edit05Icon),
           },
         ],
       });
@@ -98,41 +118,20 @@ export const useSections = () => {
       items: workspaceItems,
     });
 
-    if (accountType === 'recruiter') {
+    // Resources: edited by the admin in Admin > Site Settings.
+    const resourceItems = (resourceMenuItems || [])
+      .filter((item) => item && item.title && item.url)
+      .filter((item) => !Array.isArray(item.audiences) || item.audiences.includes(accountType))
+      .map((item) => ({
+        title: item.title,
+        path: item.url,
+        icon: icon(MENU_ICONS[item.icon] || Link01Icon),
+        external: isExternalUrl(item.url),
+      }));
+    if (isOperator && resourceItems.length > 0) {
       sections.push({
         subheader: 'Resources',
-        items: [
-          {
-            title: 'DLM PRO',
-            path: 'https://dlmprofessional.com/',
-            icon: icon(LineChartUp04Icon),
-            external: true,
-          },
-          {
-            title: 'W9 Form',
-            path: 'https://app.hellosign.com/s/Lu0F7lVj',
-            icon: icon(File04),
-            external: true,
-          },
-          {
-            title: 'ACH Direct Deposit Form',
-            path: 'https://app.hellosign.com/s/CBwin8Ue',
-            icon: icon(File04),
-            external: true,
-          },
-          {
-            title: 'Submission Template',
-            path: '/documents/submission_template.docx',
-            icon: icon(File01Icon),
-            external: true,
-          },
-          {
-            title: 'Getting Started Video',
-            path: 'https://zoom.us/rec/share/Bt8Ko7SSh9BdADujLHl6Mx2GFTrb12zL6RxjsZtgyNxYA9P7SxDBJO7Uws8xHxYg.7W_rIpcD2QRBx5Lr',
-            icon: icon(PlayCircle),
-            external: true,
-          },
-        ],
+        items: resourceItems,
       });
     }
 
@@ -164,5 +163,5 @@ export const useSections = () => {
     }
 
     return sections;
-  }, [logInUser]);
+  }, [logInUser, resourceMenuItems]);
 };

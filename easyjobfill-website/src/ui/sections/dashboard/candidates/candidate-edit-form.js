@@ -27,6 +27,7 @@ import * as EjfApi from 'src/rest-api/new/easyjobfill-api';
 import ReduxStore from 'src/database/new/redux-store';
 import ReducerActions from 'src/database/new/actions/reducer-actions';
 import { RestApiConstants } from 'src/rest-api/new';
+import { useCandidateStatuses } from 'src/rest-api/new/app-settings-api';
 import { useRouter } from 'src/ui/hooks/use-router';
 import { GeneralInfoDialog } from 'src/ui/components/general-info-dialog';
 import { FileDropzone } from 'src/ui/components/file-dropzone';
@@ -37,27 +38,7 @@ import { wait } from 'src/utils/old/wait';
 import * as StringUtils from 'src/utils/new/string-utils';
 
 export const CandidateEditForm = (props) => {
-  const CANDIDATE_STATUSES = Object.freeze([
-    { key: 'inReview', label: 'In Review' },
-    { key: 'attemptedContact', label: 'Attempted Contact' },
-    { key: 'interviewScheduled', label: 'Interview Scheduled' },
-    { key: 'noResponseFromCandidate', label: 'No Response from Candidate' },
-    { key: 'declinedOffer', label: 'Declined Offer' },
-    { key: 'acceptedOffer', label: 'Accepted Offer' },
-    { key: 'hired', label: 'Hired' },
-    { key: 'jobFilled', label: 'Job Filled' },
-    { key: 'anotherCandidateHired', label: 'Another Candidate Hired' },
-    { key: 'rejectedDoesNotMeetRequirements', label: 'Rejected Does Not Meet Requirements' },
-    {
-      key: 'rejectedMoreQualifiedCandidatesInPipeline',
-      label: 'Rejected More Qualified Candidates in Pipeline',
-    },
-    { key: 'inRetention', label: 'In Retention' },
-    { key: 'alreadyAppliedThroughAnotherSource', label: 'Already applied through another source' },
-    { key: 'followUpRequest', label: 'Follow up request' },
-    { key: 'commentAdded', label: 'Comment added' },
-    { key: 'jobOnHold', label: 'Job on hold' },
-  ]);
+  const candidateStatuses = useCandidateStatuses();
   const router = useRouter();
   const { paramJobId, paramCandidate, ...other } = props;
   const [statusCurrentCandidateAction, setStatusCurrentCandidateAction] = useState();
@@ -96,7 +77,7 @@ export const CandidateEditForm = (props) => {
   );
   const [fieldValueDropdownSelectedCandidateStatus, setFieldValueDropdownSelectedCandidateStatus] =
     useState(
-      typeof paramCandidate === 'undefined' ? CANDIDATE_STATUSES[0].key : paramCandidate.status
+      typeof paramCandidate === 'undefined' ? (candidateStatuses.options[0]?.key || 'inReview') : paramCandidate.status
     );
   const [fieldValueSelectedFiles, setFieldValueSelectedFiles] = useState([]);
 
@@ -375,7 +356,7 @@ export const CandidateEditForm = (props) => {
                   setFieldValueDropdownSelectedCandidateStatus(event.target.value);
                 }}
               >
-                {CANDIDATE_STATUSES.map((item) => {
+                {candidateStatuses.optionsWith(fieldValueDropdownSelectedCandidateStatus).map((item) => {
                   return (
                     <MenuItem
                       key={item.key}

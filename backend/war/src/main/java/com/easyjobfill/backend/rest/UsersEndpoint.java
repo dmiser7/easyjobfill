@@ -881,6 +881,10 @@ public class UsersEndpoint {
         userJsonObje.remove("passw_hash");
         userJsonObje.remove("birth_date");
         userJsonObje.remove("assigned_company_ids");
+        // Keep when the account was created (the website uses it for plan rules).
+        if (userJsonObje.has("created_at") && !userJsonObje.has("account_created_at")) {
+            userJsonObje.put("account_created_at", userJsonObje.get("created_at"));
+        }
         userJsonObje.remove("created_at");
         userJsonObje.remove("is_verified");
         JsonUtils.FormatUtils.formatKeysToCamelCase(userJsonObje);

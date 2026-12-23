@@ -188,7 +188,7 @@ export const MarketingHero = () => (
               variant="caption"
               sx={{ color: 'text.secondary', pt: 1 }}
             >
-              Free to join · Free training · Up to 85% commission
+              Plans from $25/month · Free training · Up to 85% commission
             </Typography>
           </Stack>
         </Grid>

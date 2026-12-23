@@ -34,6 +34,7 @@ import { CandidateJobDetails } from 'src/ui/sections/dashboard/candidates/candid
 import { CandidateDataManagement } from 'src/ui/sections/dashboard/candidates/candidate-data-management';
 import { getInitials } from 'src/utils/old/get-initials';
 
+import { useCandidateStatuses } from 'src/rest-api/new/app-settings-api';
 const CANDIDATE_STATUS_COLOR = {
   inReview: 'info',
   attemptedContact: 'info',
@@ -119,6 +120,7 @@ const useCandidate = (urlQueryParamCandidateId) => {
 };
 
 const Page = () => {
+  const candidateStatuses = useCandidateStatuses();
   const router = useRouter();
   const searchParams = useSearchParams();
   let urlQueryParamJobId = searchParams.get('jobId') || undefined;
@@ -274,7 +276,7 @@ const Page = () => {
                     {candidate.status && (
                       <Box>
                         <SeverityPill color={CANDIDATE_STATUS_COLOR[candidate.status] || 'info'}>
-                          {StringUtils.convertCamelCaseToSentenceTextCase(candidate.status)}
+                          {candidateStatuses.labelFor(candidate.status)}
                         </SeverityPill>
                       </Box>
                     )}

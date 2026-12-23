@@ -496,8 +496,8 @@ public class CandidatesEndpoint {
             }
 
             String foundCandtStatusEnumFrmtd = StringUtils.FormatUtils.formatCamelCaseStringToUnderscoreString(foundCandtJsonObje.getString("status"));
-            Candidate.Status foundCandtStatus = Candidate.Status.valueOf(foundCandtStatusEnumFrmtd.toUpperCase());
-            wasCandtStatusUpdated = isOnlyUpdatingCandStatusAndComment && newCandidate.getStatus() != null && foundCandtStatus != newCandidate.getStatus();
+            String foundCandtStatus = foundCandtStatusEnumFrmtd.toUpperCase();
+            wasCandtStatusUpdated = isOnlyUpdatingCandStatusAndComment && newCandidate.getStatus() != null && !foundCandtStatus.equals(newCandidate.getStatus());
             wasCandtUserCommentUpdated = isOnlyUpdatingCandStatusAndComment && newCandidate.getUserEmployeeComment() != null && ( foundCandtJsonObje.isNull("userEmployeeComment") ||
                     !foundCandtJsonObje.getString("userEmployeeComment").equals(newCandidate.getUserEmployeeComment() ));
 

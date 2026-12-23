@@ -28,6 +28,7 @@ import { SeverityPill } from 'src/ui/components/severity-pill';
 import { paths } from 'src/paths';
 import { getInitials } from 'src/utils/old/get-initials';
 
+import { useCandidateStatuses } from 'src/rest-api/new/app-settings-api';
 const CANDIDATE_STATUS_COLOR = {
   inReview: 'info',
   attemptedContact: 'info',
@@ -47,7 +48,7 @@ const CANDIDATE_STATUS_COLOR = {
   jobOnHold: 'warning',
 };
 
-const renderStatusPill = (status) => {
+const renderStatusPill = (status, labelFor) => {
   if (!status) {
     return (
       <Typography
@@ -61,12 +62,13 @@ const renderStatusPill = (status) => {
   const color = CANDIDATE_STATUS_COLOR[status] || 'info';
   return (
     <SeverityPill color={color}>
-      {StringUtils.convertCamelCaseToSentenceTextCase(status)}
+      {labelFor ? labelFor(status) : StringUtils.convertCamelCaseToSentenceTextCase(status)}
     </SeverityPill>
   );
 };
 
 export const CandidateListTable = (props) => {
+  const candidateStatuses = useCandidateStatuses();
   const {
     count = 0,
     items = [],
@@ -184,7 +186,7 @@ export const CandidateListTable = (props) => {
                       </Stack>
                     )}
                   </TableCell>
-                  <TableCell>{renderStatusPill(candidate.status)}</TableCell>
+                  <TableCell>{renderStatusPill(candidate.status, candidateStatuses.labelFor)}</TableCell>
                   <TableCell align="right">
                     <Stack
                       direction="row"

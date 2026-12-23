@@ -19,13 +19,6 @@ const teamMembers = [
     description:
       'Aaron oversees operations and client care at DLM Professional, leveraging his extensive background in operations and relationship management. He is a University of Kentucky graduate and lives in Louisville, KY.',
   },
-  {
-    img: '/assets/images/team/Cindy.png',
-    name: 'Cindy-Anne Lewis',
-    position: 'Investor Relations',
-    description:
-      'Cindy-Anne brings a proven track record in global market expansion across America. She specialises in ROI-driven brand strategy, demand generation, and marketing automation to accelerate business growth.',
-  },
 ];
 
 export const MarketingTeam = () => (

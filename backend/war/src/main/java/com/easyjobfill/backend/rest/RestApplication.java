@@ -51,6 +51,7 @@ public class RestApplication extends Application {
         mSingletons.add(new PingEndpoint());
         mSingletons.add(new SimpleServlet());
         mSingletons.add(new AdminEndpoint());
+        mSingletons.add(new AppSettingsEndpoint());
         mSingletons.add(new ClientLogsEndpoint());
         mSingletons.add(new RequestProxyEndpoint());
 

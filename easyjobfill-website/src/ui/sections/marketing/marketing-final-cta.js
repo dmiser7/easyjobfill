@@ -87,7 +87,7 @@ export const MarketingFinalCta = () => (
             maxWidth: 560,
           }}
         >
-          Free to join. Upgrade when you're ready to scale. No retainers, no surprises.
+          Plans start at $25/month. Upgrade when you're ready to scale. No retainers, no surprises.
         </Typography>
         <Stack
           direction={{ xs: 'column', sm: 'row' }}

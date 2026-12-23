@@ -286,7 +286,12 @@ const Page = () => {
             setGeneralInfoDialogMessage(null);
             setGeneralInfoDialogComponent(null);
             if (statusWasCreateAccountRequestSuccessful) {
-              router.push(paths.dashboard.index);
+              // New recruiters choose a paid plan first (there is no Free plan any more).
+              router.push(
+                accountType === 'recruiter'
+                  ? paths.dashboard.subscriptions.index
+                  : paths.dashboard.index
+              );
             }
           }}
         />
