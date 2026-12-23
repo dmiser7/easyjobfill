@@ -43,7 +43,6 @@ import { wait } from 'src/utils/old/wait';
 import { CreditCardForm } from 'src/ui/sections/dashboard/payments/credit-card-form.js';
 import { getInitials } from 'src/utils/old/get-initials';
 import { BreadcrumbsSeparator } from 'src/ui/components/breadcrumbs-separator';
-//import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 
 const Page = () => {
   const router = useRouter();

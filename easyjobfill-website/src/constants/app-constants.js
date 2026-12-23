@@ -24,10 +24,6 @@ export default {
 
   Keys: {
     APP_API_ENDPOINT_GENERAL_SECRET_AUTH_KEY: 'hwjTKeln5WJPUcqawkVKDhFSnMiIsHTD',
-    PAYPAL_CLIENT_ID:
-      'AQZByfnvzov3pUTNK5yFq5XWXSoEaqVQOazi3bWASeSknfQg22A55chUZHQIGyBfYw-YMeOtM8jfbO9v',
-    // The PayPal client secret must never be in website code (anyone can read it in the browser).
-    PAYPAL_MERCHANT_ID: 'ATQMQNVVK3WF4',
   },
 
   ExternalServices: {
@@ -73,13 +69,6 @@ export default {
           'Pro - Annually': 'price_1PS9HRLIdxfKdmgT8LtbcHqA',
         },
       },
-    },
-    PayPal: {
-      TestUrl: 'https://api-m.sandbox.paypal.com',
-      MainUrl: 'https://api.paypal.com',
-      payPalSubscriptionPlanIdBasic: 'P-7FG913872A627260EMZOK7VY',
-      payPalSubscriptionPlanIdSemiPro: '',
-      payPalSubscriptionPlanIdPro: '',
     },
   },
 };
