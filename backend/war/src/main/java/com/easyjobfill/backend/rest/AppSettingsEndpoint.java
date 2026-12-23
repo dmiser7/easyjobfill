@@ -39,7 +39,7 @@ import static com.easyjobfill.backend.rest.ServerFatalEndpointsRequestError.TYPE
  */
 @Path("/app_settings")
 public class AppSettingsEndpoint {
-    private static final Logger Logger = new Logger(AppSettingsEndpoint.class);
+    private static final Logger LOGGER = new Logger(AppSettingsEndpoint.class);
 
     private static final List<String> ALLOWED_IDS = Arrays.asList("dashboard_side_menu", "candidate_statuses");
     private static final Map<String, String> DESCRIPTIONS = new HashMap<>();
@@ -129,7 +129,7 @@ public class AppSettingsEndpoint {
                     new CommonResponseBody(new ServerFatalEndpointsRequestError(DATABASE_TRANSACTION,
                             "Failed to save app setting in updateAppSettingRequest(): {}", e.toString())));
         }
-        Logger.info("Admin updated app setting \"" + id + "\".");
+        LOGGER.info("Admin updated app setting \"" + id + "\".");
 
         JSONObject respJsonObje = new JSONObject();
         respJsonObje.put("id", id);
