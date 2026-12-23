@@ -352,11 +352,10 @@ public class UserRecruiterSubscriptionsEndpoint {
    */
   private String getStripePriceIdForProduct(String product) {
     switch (product.toLowerCase()) {
-      // TODO: fill in the Starter price IDs from the Stripe dashboard (Product catalog)
       case "starter_monthly":
-        return "";
+        return "price_1Upej3LIdxfKdmgTqky42F3C";
       case "starter_annually":
-        return "";
+        return "price_1UpejsLIdxfKdmgTv11rCAw9";
       case "basic_monthly":
         return "price_1QNGkhLIdxfKdmgTCLtLUVdm";
       case "semi_pro_monthly":

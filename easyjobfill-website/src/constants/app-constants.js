@@ -66,9 +66,8 @@ export default {
           'Pro - Annually': 'prod_QIkn4ynp3Gu9bW',
         },
         ProductNamePriceIdMap: {
-          // TODO: fill in the Starter price IDs from the Stripe dashboard (Product catalog)
-          'Starter - Monthly': '',
-          'Starter - Annually': '',
+          'Starter - Monthly': 'price_1Upej3LIdxfKdmgTqky42F3C',
+          'Starter - Annually': 'price_1UpejsLIdxfKdmgTv11rCAw9',
           'Basic - Monthly': 'price_1QNGkhLIdxfKdmgTCLtLUVdm',
           'Semi Pro - Monthly': 'price_1QNGnPLIdxfKdmgTEWcIIkcO',
           'Pro - Monthly': 'price_1QNGnvLIdxfKdmgT53pUZmLU',
