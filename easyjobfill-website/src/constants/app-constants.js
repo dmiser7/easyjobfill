@@ -56,6 +56,8 @@ export default {
       },
       Live: {
         ProductNameProductIdMap: {
+          'Starter - Monthly': 'prod_VrNUw253bLUQyg',
+          'Starter - Annually': 'prod_VrNUjOksSFgA2E',
           'Basic - Monthly': 'prod_RFmJ04CXTIW98v',
           'Semi Pro - Monthly': 'prod_RFmMwGPH99fcJj',
           'Pro - Monthly': 'prod_RFmM4iahUv6glR',
