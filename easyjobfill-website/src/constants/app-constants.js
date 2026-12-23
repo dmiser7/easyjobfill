@@ -26,10 +26,7 @@ export default {
     APP_API_ENDPOINT_GENERAL_SECRET_AUTH_KEY: 'hwjTKeln5WJPUcqawkVKDhFSnMiIsHTD',
     PAYPAL_CLIENT_ID:
       'AQZByfnvzov3pUTNK5yFq5XWXSoEaqVQOazi3bWASeSknfQg22A55chUZHQIGyBfYw-YMeOtM8jfbO9v',
-    PAYPAL_CLIENT_SECRET:
-      'EExvjaeUlvjI4euTBHBWVOfCK_VF32p0f99b6nqywV5bBH0mXiaPjjDRIsh2NaM_EJdV_jRKGLFNuazI',
-    PAYPAL_BASE_64_KEY:
-      'QVFaQnlmbnZ6b3YzcFVUTks1eUZxNVhXWFNvRWFxVlFPYXppM2JXQVNlU2tuZlFnMjJBNTVjaFVaSFFJR3lCZll3LVlNZU90TThqZmJPOXY6RUV4dmphZVVsdmpJNGV1VEJIQldWT2ZDS19WRjMycDBmOTliNm5xeXdWNWJCSDBtWGlhUGpqRFJJc2gyTmFNX0VKZFZfalJLR0xGTnVhekk=',
+    // The PayPal client secret must never be in website code (anyone can read it in the browser).
     PAYPAL_MERCHANT_ID: 'ATQMQNVVK3WF4',
   },
 
