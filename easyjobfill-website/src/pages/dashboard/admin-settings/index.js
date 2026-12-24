@@ -16,6 +16,9 @@ import Checkbox from '@mui/material/Checkbox';
 import Container from '@mui/material/Container';
 import Divider from '@mui/material/Divider';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import LinearProgress from '@mui/material/LinearProgress';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import IconButton from '@mui/material/IconButton';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
@@ -31,6 +34,7 @@ import {
   APP_SETTING_IDS,
   fetchAppSetting,
   saveAppSetting,
+  uploadAppSettingFile,
 } from 'src/rest-api/new/app-settings-api';
 import {
   DEFAULT_CANDIDATE_STATUSES,
@@ -77,9 +81,56 @@ const RowButtons = ({ index, count, onMove, onDelete, deleteLabel }) => (
   </Stack>
 );
 
+const formatSize = (bytes) =>
+  bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
+const VIDEO_EXTENSIONS = ['mp4', 'mov', 'm4v', 'webm'];
+
 const SideMenuEditor = ({ adminKey }) => {
   const [items, setItems] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [uploads, setUploads] = useState({}); // item id -> percent while uploading
+
+  const handleUpload = async (index, file) => {
+    if (!file) return;
+    const item = items[index];
+    const id = item.id || String(index);
+    if (file.size > 1024 * 1024 * 1024) {
+      toast.error('The file is larger than 1 GB.');
+      return;
+    }
+    setUploads((prev) => ({ ...prev, [id]: 0 }));
+    try {
+      const result = await uploadAppSettingFile(file, adminKey, (pct) =>
+        setUploads((prev) => ({ ...prev, [id]: pct }))
+      );
+      const ext = (result.fileName.split('.').pop() || '').toLowerCase();
+      setItems((prev) =>
+        prev.map((it, i) =>
+          i === index
+            ? {
+                ...it,
+                source: 'file',
+                url: result.url,
+                fileName: result.fileName,
+                sizeBytes: result.sizeBytes,
+                title: it.title || result.fileName.replace(/\.[^.]+$/, ''),
+                icon: VIDEO_EXTENSIONS.includes(ext) ? 'video' : it.icon === 'link' ? 'file' : it.icon,
+              }
+            : it
+        )
+      );
+      toast.success('File uploaded. Click "Save side menu" to publish it.');
+    } catch (e) {
+      toast.error(e.message || 'Upload failed.');
+    } finally {
+      setUploads((prev) => {
+        const copy = { ...prev };
+        delete copy[id];
+        return copy;
+      });
+    }
+  };
 
   useEffect(() => {
     fetchAppSetting(APP_SETTING_IDS.SIDE_MENU, { force: true })
@@ -104,9 +155,17 @@ const SideMenuEditor = ({ adminKey }) => {
 
   const handleSave = async () => {
     const cleaned = items.map((i) => ({ ...i, title: (i.title || '').trim(), url: (i.url || '').trim() }));
+    if (Object.keys(uploads).length > 0) {
+      toast.error('Please wait for the upload to finish.');
+      return;
+    }
     const bad = cleaned.find((i) => !i.title || !i.url);
     if (bad) {
-      toast.error('Every menu item needs a title and a link.');
+      toast.error(
+        bad.source === 'file'
+          ? `"${bad.title || 'New item'}": upload a file first.`
+          : 'Every menu item needs a title and a link.'
+      );
       return;
     }
     const badUrl = cleaned.find((i) => !/^https:\/\//i.test(i.url) && !i.url.startsWith('/'));
@@ -134,9 +193,9 @@ const SideMenuEditor = ({ adminKey }) => {
   return (
     <Stack spacing={3}>
       <Typography color="text.secondary" variant="body2">
-        These are the links in the <b>Resources</b> section of the side menu, such as the Getting
-        Started video and the W9 form. Add a link, change where it goes, choose who sees it, or
-        delete it. Links open in a new tab.
+        These are the items in the <b>Resources</b> section of the side menu, such as the Getting
+        Started video and the W9 form. Each item can be a link or a document or video you upload.
+        Choose who sees it, reorder or delete items. They open in a new tab.
       </Typography>
       {items.map((item, index) => (
         <Card key={item.id || index} variant="outlined">
@@ -169,13 +228,85 @@ const SideMenuEditor = ({ adminKey }) => {
                   deleteLabel="Delete this link"
                 />
               </Stack>
-              <TextField
-                label="Link (https://… or a page/file on this site, like /documents/file.docx)"
-                value={item.url || ''}
-                onChange={(e) => update(index, { url: e.target.value })}
-                fullWidth
-                inputProps={{ maxLength: 1000 }}
-              />
+              <ToggleButtonGroup
+                exclusive
+                size="small"
+                value={item.source === 'file' ? 'file' : 'link'}
+                onChange={(e, value) => {
+                  if (!value || value === (item.source === 'file' ? 'file' : 'link')) return;
+                  update(index, { source: value, url: '', fileName: undefined, sizeBytes: undefined });
+                }}
+              >
+                <ToggleButton value="link">Link</ToggleButton>
+                <ToggleButton value="file">Upload a document or video</ToggleButton>
+              </ToggleButtonGroup>
+              {item.source === 'file' ? (
+                <Stack spacing={1}>
+                  <Stack
+                    direction={{ xs: 'column', sm: 'row' }}
+                    spacing={2}
+                    alignItems={{ sm: 'center' }}
+                  >
+                    <Button
+                      component="label"
+                      variant="outlined"
+                      disabled={typeof uploads[item.id || String(index)] !== 'undefined'}
+                    >
+                      {item.url ? 'Replace file' : 'Choose file'}
+                      <input
+                        hidden
+                        type="file"
+                        accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.rtf,.png,.jpg,.jpeg,.gif,.webp,.mp4,.mov,.m4v,.webm,.mp3,.m4a,.wav"
+                        onChange={(e) => {
+                          handleUpload(index, e.target.files?.[0]);
+                          e.target.value = '';
+                        }}
+                      />
+                    </Button>
+                    <Typography
+                      variant="body2"
+                      color={item.url ? 'text.primary' : 'text.secondary'}
+                    >
+                      {item.url ? (
+                        <>
+                          <a
+                            href={item.url}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {item.fileName || item.url}
+                          </a>
+                          {item.sizeBytes ? ` (${formatSize(item.sizeBytes)})` : ''}
+                        </>
+                      ) : (
+                        'Documents, images or videos up to 1 GB.'
+                      )}
+                    </Typography>
+                  </Stack>
+                  {typeof uploads[item.id || String(index)] !== 'undefined' && (
+                    <Stack spacing={0.5}>
+                      <LinearProgress
+                        variant="determinate"
+                        value={uploads[item.id || String(index)]}
+                      />
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                      >
+                        Uploading… {uploads[item.id || String(index)]}%
+                      </Typography>
+                    </Stack>
+                  )}
+                </Stack>
+              ) : (
+                <TextField
+                  label="Link (https://… or a page/file on this site, like /documents/file.docx)"
+                  value={item.url || ''}
+                  onChange={(e) => update(index, { url: e.target.value })}
+                  fullWidth
+                  inputProps={{ maxLength: 1000 }}
+                />
+              )}
               <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
                 <Typography variant="body2" color="text.secondary">Shown to:</Typography>
                 {SIDE_MENU_AUDIENCE_OPTIONS.map((o) => (

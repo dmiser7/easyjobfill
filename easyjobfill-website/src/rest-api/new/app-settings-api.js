@@ -115,3 +115,40 @@ export function useCandidateStatuses() {
 
   return { options, optionsWith, labelFor };
 }
+
+/**
+ * Upload a document or video for a side menu item (admin only).
+ * Resolves with { url, fileName, sizeBytes }. onProgress gets a number from 0 to 100.
+ */
+export function uploadAppSettingFile(file, adminAuthenticationKey, onProgress) {
+  return new Promise((resolve, reject) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${RestApiConstants.BASE_URL}/app_settings/files`);
+    Object.entries(RestApiConstants.DEFAULT_REQUEST_HEADERS || {}).forEach(([key, value]) => {
+      if (key.toLowerCase() !== 'content-type') xhr.setRequestHeader(key, value);
+    });
+    xhr.setRequestHeader('Authorization', 'Bearer ' + adminAuthenticationKey);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      let json = {};
+      try {
+        json = JSON.parse(xhr.responseText);
+      } catch (e) {
+        // handled below
+      }
+      if (xhr.status === 413) {
+        reject(new Error('The file is too large for the server. Ask for the upload limit to be raised.'));
+      } else if (xhr.status >= 200 && xhr.status < 300 && json.status === 'OK') {
+        resolve(json);
+      } else {
+        reject(new Error(json?.error?.message || json?.message || `Upload failed (HTTP ${xhr.status})`));
+      }
+    };
+    xhr.onerror = () => reject(new Error('Upload failed. Check your connection and try again.'));
+    xhr.send(formData);
+  });
+}

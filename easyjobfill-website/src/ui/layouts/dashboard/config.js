@@ -90,6 +90,7 @@ export const useSections = () => {
       const candidatesItems = [{ title: 'List', path: paths.dashboard.candidates.index }];
       if (accountType === 'recruiter') {
         candidatesItems.push({ title: 'Add', path: paths.dashboard.candidates.edit });
+        candidatesItems.push({ title: 'Interview Notes', path: paths.dashboard.interviewNotes.index });
       }
 
       workspaceItems.push(

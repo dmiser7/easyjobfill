@@ -9,6 +9,7 @@ import org.json.JSONObject;
 import javax.servlet.http.HttpServletRequest;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.GET;
+import javax.ws.rs.POST;
 import javax.ws.rs.PUT;
 import javax.ws.rs.Path;
 import javax.ws.rs.PathParam;
@@ -16,6 +17,17 @@ import javax.ws.rs.Produces;
 import javax.ws.rs.core.Context;
 import javax.ws.rs.core.HttpHeaders;
 import javax.ws.rs.core.Response;
+import org.jboss.resteasy.plugins.providers.multipart.InputPart;
+import org.jboss.resteasy.plugins.providers.multipart.MultipartFormDataInput;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.util.Locale;
+import java.util.UUID;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -136,5 +148,106 @@ public class AppSettingsEndpoint {
         respJsonObje.put("items", valueJsonObje.get("items"));
         respJsonObje.put("status", "OK");
         return EndpointsResponseProcessor.createResponseWithJsonBodyAndStatusOk(respJsonObje);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Files the admin uploads for side menu items (documents and videos), used instead of a link.
+    // Saved on disk in EJF_RESOURCES_DIR (default /var/lib/easyjobfill/resources) and served by nginx
+    // at /resources/<file name>, so videos stream and can be skipped through.
+    // ---------------------------------------------------------------------------------------------
+
+    private static final long MAX_RESOURCE_BYTES = 1024L * 1024L * 1024L; // 1 GB
+    private static final List<String> ALLOWED_RESOURCE_EXTENSIONS = Arrays.asList(
+            "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "rtf",
+            "png", "jpg", "jpeg", "gif", "webp",
+            "mp4", "mov", "m4v", "webm", "mp3", "m4a", "wav");
+
+    private static java.nio.file.Path getResourcesDir() {
+        String dir = System.getenv("EJF_RESOURCES_DIR");
+        return Paths.get(dir == null || dir.trim().isEmpty() ? "/var/lib/easyjobfill/resources" : dir.trim());
+    }
+
+    @POST
+    @Path("/files")
+    @Consumes("multipart/form-data")
+    @Produces("application/json")
+    public Response uploadAppSettingFileRequest(@Context HttpServletRequest reqs, @Context HttpHeaders hh,
+                                                MultipartFormDataInput input) {
+        if (!EndpointRequestAuthenticationUtils.isAdminAuthKeyValid(hh)) {
+            return EndpointsResponseProcessor.createResponseFromCommonResponseBody(
+                    EndpointsResponseProcessor.processClientFatalEndpointsRequestErrorAndGetCommonResponseBody(reqs, hh,
+                            new ClientFatalEndpointsRequestError(ClientFatalEndpointsRequestError.TYPE.UNAUTHORIZED,
+                                    "Authorization token invalid.")));
+        }
+        List<InputPart> parts = input.getFormDataMap().get("file");
+        if (parts == null || parts.isEmpty()) {
+            return invalidParameter("No file was uploaded.");
+        }
+        InputPart part = parts.get(0);
+        String originalName = FilesEndpoint.getFileNameFromMultivaluedMap(part.getHeaders());
+        if (originalName == null || originalName.trim().isEmpty()) {
+            originalName = "file";
+        }
+        originalName = new File(originalName.replace("\\", "/")).getName();
+        int dot = originalName.lastIndexOf('.');
+        String extension = dot >= 0 ? originalName.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
+        if (!ALLOWED_RESOURCE_EXTENSIONS.contains(extension)) {
+            return invalidParameter("This file type isn't allowed. Use a document (PDF, Word, Excel, PowerPoint), an image, or a video (MP4, MOV, WebM).");
+        }
+        String baseName = (dot >= 0 ? originalName.substring(0, dot) : originalName)
+                .replaceAll("[^A-Za-z0-9._-]+", "-").replaceAll("-{2,}", "-").replaceAll("^-|-$", "");
+        if (baseName.isEmpty()) {
+            baseName = "file";
+        }
+        if (baseName.length() > 60) {
+            baseName = baseName.substring(0, 60);
+        }
+        String storedName = UUID.randomUUID().toString().substring(0, 8) + "-" + baseName + "." + extension;
+
+        java.nio.file.Path dir = getResourcesDir();
+        java.nio.file.Path target = dir.resolve(storedName).normalize();
+        java.nio.file.Path temp = null;
+        long size;
+        try {
+            Files.createDirectories(dir);
+            temp = Files.createTempFile(dir, ".upload-", ".part");
+            try (InputStream in = part.getBody(InputStream.class, null)) {
+                size = Files.copy(in, temp, StandardCopyOption.REPLACE_EXISTING);
+            }
+            if (size == 0) {
+                Files.deleteIfExists(temp);
+                return invalidParameter("The file is empty.");
+            }
+            if (size > MAX_RESOURCE_BYTES) {
+                Files.deleteIfExists(temp);
+                return invalidParameter("The file is larger than 1 GB.");
+            }
+            Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE);
+            target.toFile().setReadable(true, false);
+        } catch (IOException e) {
+            try {
+                if (temp != null) Files.deleteIfExists(temp);
+            } catch (IOException ignored) {
+                // nothing else to do
+            }
+            return EndpointsResponseProcessor.createResponseFromCommonResponseBody(
+                    new CommonResponseBody(new ServerFatalEndpointsRequestError(
+                            ServerFatalEndpointsRequestError.TYPE.HTTP_REQUEST_DATA_PROCESSING,
+                            "Failed to save uploaded resource file: {}", e.toString())));
+        }
+        LOGGER.info("Admin uploaded resource file \"" + storedName + "\" (" + size + " bytes).");
+
+        JSONObject respJsonObje = new JSONObject();
+        respJsonObje.put("url", "/resources/" + storedName);
+        respJsonObje.put("fileName", originalName);
+        respJsonObje.put("sizeBytes", size);
+        respJsonObje.put("status", "OK");
+        return EndpointsResponseProcessor.createResponseWithJsonBodyAndStatusOk(respJsonObje);
+    }
+
+    private static Response invalidParameter(String message) {
+        return EndpointsResponseProcessor.createResponseFromCommonResponseBody(
+                new CommonResponseBody(new ClientFatalEndpointsRequestError(
+                        ClientFatalEndpointsRequestError.TYPE.INVALID_PARAMETER, message)));
     }
 }
