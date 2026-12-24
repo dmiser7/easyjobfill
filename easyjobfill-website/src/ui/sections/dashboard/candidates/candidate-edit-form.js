@@ -5,6 +5,10 @@ import * as Yup from 'yup';
 import { useFormik } from 'formik';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import { InterviewNotesForm } from 'src/ui/sections/dashboard/interview-notes/interview-notes-form';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
@@ -95,6 +99,7 @@ export const CandidateEditForm = (props) => {
   const [fieldValueSelectedFiles, setFieldValueSelectedFiles] = useState([]);
   // New candidates: one file per document type.
   const [fieldValueDocumentFiles, setFieldValueDocumentFiles] = useState({});
+  const [isInterviewNotesDialogOpen, setIsInterviewNotesDialogOpen] = useState(false);
 
   const NAME_REGEXP = /^([a-zA-Z\(\)\-\s]{2,})$/;
   const PHONE_NUMBER_REGEXP =
@@ -436,9 +441,46 @@ export const CandidateEditForm = (props) => {
                           setFieldValueDocumentFiles((prev) => ({ ...prev, [slot.key]: undefined }))
                         }
                       />
+                      {slot.key === 'interview_notes_file' && (
+                        <Button
+                          size="small"
+                          sx={{ mt: 1 }}
+                          onClick={() => setIsInterviewNotesDialogOpen(true)}
+                        >
+                          No notes file yet? Fill out the Interview Notes template
+                        </Button>
+                      )}
                     </Grid>
                   </Grid>
                 ))}
+                <Dialog
+                  open={isInterviewNotesDialogOpen}
+                  onClose={() => setIsInterviewNotesDialogOpen(false)}
+                  fullWidth
+                  maxWidth="xl"
+                >
+                  <DialogTitle>Interview Notes</DialogTitle>
+                  <DialogContent dividers>
+                    {isInterviewNotesDialogOpen && (
+                      <InterviewNotesForm
+                        prefill={{
+                          candidateName: [fieldValueFirstName, fieldValueLastName]
+                            .filter(Boolean)
+                            .join(' '),
+                          phone: fieldValuePhoneNumber || '',
+                          jobTitle: fieldValueDropdownSelectedJob?.title || '',
+                        }}
+                        onAttach={(file) => {
+                          setFieldValueDocumentFiles((prev) => ({
+                            ...prev,
+                            interview_notes_file: file,
+                          }));
+                          setIsInterviewNotesDialogOpen(false);
+                        }}
+                      />
+                    )}
+                  </DialogContent>
+                </Dialog>
               </Stack>
             ) : (
             <Grid

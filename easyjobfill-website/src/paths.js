@@ -59,6 +59,9 @@ export const paths = {
     adminSettings: {
       index: '/dashboard/admin-settings',
     },
+    interviewNotes: {
+      index: '/dashboard/interview-notes',
+    },
     accountSettings: {
       index: '/dashboard/account-settings',
     },
