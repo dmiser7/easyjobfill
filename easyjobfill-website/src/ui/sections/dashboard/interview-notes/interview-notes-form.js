@@ -129,7 +129,7 @@ const Preview = ({ model }) => (
  *   onAttach:  optional. When given, shows "Attach to candidate" and is called with the PDF File.
  */
 export const InterviewNotesForm = (props) => {
-  const { prefill, onAttach } = props;
+  const { prefill, onAttach, lockJobTitle } = props;
   const startValues = useMemo(() => ({ ...EMPTY_INTERVIEW_NOTES, ...(prefill || {}) }), [prefill]);
   const [values, setValues] = useState(startValues);
   const [showErrors, setShowErrors] = useState(false);
@@ -232,9 +232,11 @@ export const InterviewNotesForm = (props) => {
           </Stack>
           <TextField
             fullWidth
-            label="Position (optional)"
+            label={lockJobTitle ? 'Position' : 'Position (optional)'}
             value={values.jobTitle}
             onChange={set('jobTitle')}
+            disabled={lockJobTitle}
+            helperText={lockJobTitle ? 'From the job selected for this candidate.' : undefined}
           />
 
           <FormControl error={err(!values.locationType)}>
@@ -388,7 +390,11 @@ export const InterviewNotesForm = (props) => {
               color="inherit"
               disabled={busy}
               onClick={() => {
-                setValues({ ...EMPTY_INTERVIEW_NOTES });
+                setValues(
+                  lockJobTitle
+                    ? { ...EMPTY_INTERVIEW_NOTES, jobTitle: startValues.jobTitle }
+                    : { ...EMPTY_INTERVIEW_NOTES }
+                );
                 setShowErrors(false);
               }}
             >
@@ -409,5 +415,6 @@ export const InterviewNotesForm = (props) => {
 
 InterviewNotesForm.propTypes = {
   prefill: PropTypes.object,
+  lockJobTitle: PropTypes.bool,
   onAttach: PropTypes.func,
 };

@@ -100,6 +100,8 @@ export const CandidateEditForm = (props) => {
   // New candidates: one file per document type.
   const [fieldValueDocumentFiles, setFieldValueDocumentFiles] = useState({});
   const [isInterviewNotesDialogOpen, setIsInterviewNotesDialogOpen] = useState(false);
+  // Which job the attached template notes were written for (null when the recruiter uploaded their own).
+  const [interviewNotesTemplateJobId, setInterviewNotesTemplateJobId] = useState(null);
 
   const NAME_REGEXP = /^([a-zA-Z\(\)\-\s]{2,})$/;
   const PHONE_NUMBER_REGEXP =
@@ -172,6 +174,7 @@ export const CandidateEditForm = (props) => {
       dropdownJobs.push({
         key: job.id,
         label: job.title + ' (' + job.company.name + ')',
+        title: job.title,
       });
 
       // This really has no effect, as updating useState variables does not
@@ -226,6 +229,13 @@ export const CandidateEditForm = (props) => {
     generalInfoDialogMesg = generalInfoDialogMessage;
   }
 
+  const selectedJobTitle =
+    fieldValueDropdownSelectedJob.title ||
+    (typeof configDropdownSelectedJobJobItems !== 'undefined'
+      ? configDropdownSelectedJobJobItems.find((item) => item.key === fieldValueDropdownSelectedJob.id)
+          ?.title || ''
+      : '');
+
   return (
     <form
       onSubmit={formik.handleSubmit}
@@ -273,9 +283,27 @@ export const CandidateEditForm = (props) => {
                       label="Job"
                       onChange={(event) => {
                         // Note: e.g. event.target.value: <job_id>
+                        const newJobId = event.target.value;
                         setFieldValueDropdownSelectedJob({
-                          id: event.target.value,
+                          id: newJobId,
+                          title:
+                            configDropdownSelectedJobJobItems.find((item) => item.key === newJobId)
+                              ?.title || '',
                         });
+                        // Notes made with the template name the job, so they no longer fit a different job.
+                        if (
+                          interviewNotesTemplateJobId !== null &&
+                          interviewNotesTemplateJobId !== newJobId
+                        ) {
+                          setFieldValueDocumentFiles((prev) => ({
+                            ...prev,
+                            interview_notes_file: undefined,
+                          }));
+                          setInterviewNotesTemplateJobId(null);
+                          setGeneralInfoDialogMessage(
+                            'You changed the job, so the interview notes made with the template were removed because they named the previous job. Please fill out the template again for this job.'
+                          );
+                        }
                       }}
                       z
                     >
@@ -423,6 +451,37 @@ export const CandidateEditForm = (props) => {
                       xs={12}
                       md={8}
                     >
+                      {slot.key === 'interview_notes_file' && (
+                        <Stack
+                          spacing={1}
+                          sx={{ mb: 2 }}
+                        >
+                          <Stack
+                            direction={{ xs: 'column', sm: 'row' }}
+                            spacing={2}
+                            alignItems={{ sm: 'center' }}
+                          >
+                            <Button
+                              variant="contained"
+                              disabled={fieldValueDropdownSelectedJob.id === 0}
+                              onClick={() => setIsInterviewNotesDialogOpen(true)}
+                            >
+                              {interviewNotesTemplateJobId !== null &&
+                              fieldValueDocumentFiles.interview_notes_file
+                                ? 'Redo with our template'
+                                : 'Use our Interview Notes template'}
+                            </Button>
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
+                            >
+                              {fieldValueDropdownSelectedJob.id === 0
+                                ? 'Choose the job above first, so the notes name the right position.'
+                                : 'Or upload your own notes below.'}
+                            </Typography>
+                          </Stack>
+                        </Stack>
+                      )}
                       <FileDropzone
                         accept={CANDIDATE_DOCUMENT_ACCEPT}
                         multiple={false}
@@ -432,23 +491,29 @@ export const CandidateEditForm = (props) => {
                         onDrop={(newFiles) => {
                           if (newFiles && newFiles.length > 0) {
                             setFieldValueDocumentFiles((prev) => ({ ...prev, [slot.key]: newFiles[0] }));
+                            if (slot.key === 'interview_notes_file') setInterviewNotesTemplateJobId(null);
                           }
                         }}
-                        onRemove={() =>
-                          setFieldValueDocumentFiles((prev) => ({ ...prev, [slot.key]: undefined }))
-                        }
-                        onRemoveAll={() =>
-                          setFieldValueDocumentFiles((prev) => ({ ...prev, [slot.key]: undefined }))
-                        }
+                        onRemove={() => {
+                          setFieldValueDocumentFiles((prev) => ({ ...prev, [slot.key]: undefined }));
+                          if (slot.key === 'interview_notes_file') setInterviewNotesTemplateJobId(null);
+                        }}
+                        onRemoveAll={() => {
+                          setFieldValueDocumentFiles((prev) => ({ ...prev, [slot.key]: undefined }));
+                          if (slot.key === 'interview_notes_file') setInterviewNotesTemplateJobId(null);
+                        }}
                       />
                       {slot.key === 'interview_notes_file' && (
-                        <Button
-                          size="small"
-                          sx={{ mt: 1 }}
-                          onClick={() => setIsInterviewNotesDialogOpen(true)}
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{ display: 'block', mt: 1 }}
                         >
-                          No notes file yet? Fill out the Interview Notes template
-                        </Button>
+                          Uploading your own notes? Make sure they include the candidate&apos;s name,
+                          phone, location (commutable, relocation or remote), specific work
+                          authorization (US Citizen, Green Card, visa type, etc.), pay requirements,
+                          context on any job changes or gaps, and relevant experience.
+                        </Typography>
                       )}
                     </Grid>
                   </Grid>
@@ -468,13 +533,15 @@ export const CandidateEditForm = (props) => {
                             .filter(Boolean)
                             .join(' '),
                           phone: fieldValuePhoneNumber || '',
-                          jobTitle: fieldValueDropdownSelectedJob?.title || '',
+                          jobTitle: selectedJobTitle,
                         }}
+                        lockJobTitle
                         onAttach={(file) => {
                           setFieldValueDocumentFiles((prev) => ({
                             ...prev,
                             interview_notes_file: file,
                           }));
+                          setInterviewNotesTemplateJobId(fieldValueDropdownSelectedJob.id);
                           setIsInterviewNotesDialogOpen(false);
                         }}
                       />
