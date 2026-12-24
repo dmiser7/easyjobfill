@@ -5,10 +5,10 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import ReducerActions from 'src/database/new/actions/reducer-actions';
 import ReduxStore from 'src/database/new/redux-store';
 import { RestApiConstants } from 'src/rest-api/new';
 import { paths } from 'src/paths';
+import { useRouter } from 'src/ui/hooks/use-router';
 import { PropertyList } from 'src/ui/components/property-list';
 import { PropertyListItem } from 'src/ui/components/property-list-item';
 import * as StringUtils from 'src/utils/new/string-utils';
@@ -30,6 +30,7 @@ const JOB_TYPES = Object.freeze([
 
 export const JobAdditionalDetails = (props) => {
   const { job, candidates, ...other } = props;
+  const router = useRouter();
 
   let finalFeePercentage = '';
   if (job.feePercentage === 'alternateTerms') {
@@ -150,13 +151,9 @@ export const JobAdditionalDetails = (props) => {
                 color="text.primary"
                 key={item.id}
                 onClick={() => {
-                  ReduxStore.dispatch(
-                    ReducerActions.AppState.General.setCurrentlyUsedJobId(job.id)
+                  router.push(
+                    paths.dashboard.candidates.details + '?jobId=' + job.id + '&candidateId=' + item.id
                   );
-                  ReduxStore.dispatch(
-                    ReducerActions.AppState.General.setCurrentlyUsedCandidateId(item.id)
-                  );
-                  window.open(paths.dashboard.candidates.details, '_blank');
                 }}
                 sx={{ alignSelf: 'flex-start', textAlign: 'left' }}
                 underline="hover"
@@ -174,15 +171,10 @@ export const JobAdditionalDetails = (props) => {
               size="small"
               sx={{ alignSelf: 'flex-start', mt: 1 }}
               onClick={() => {
-                ReduxStore.dispatch(
-                  ReducerActions.AppState.General.setCurrentlyUsedJobId(job.id)
-                );
-                ReduxStore.dispatch(
-                  ReducerActions.AppState.General.setCurrentlyUsedJobTitle(
-                    job.title + ' (' + job.company.name + ')'
-                  )
-                );
-                window.open(paths.dashboard.candidates.edit, '_blank');
+                // Open in the same tab with the job in the address. Opening a new tab and handing the
+                // job over through saved browser data failed on phones, where the new tab often
+                // started without that data.
+                router.push(paths.dashboard.candidates.edit + '?forJobId=' + job.id);
               }}
             >
               Submit candidate

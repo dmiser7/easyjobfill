@@ -57,7 +57,7 @@ const CANDIDATE_DOCUMENT_ACCEPT = {
 export const CandidateEditForm = (props) => {
   const candidateStatuses = useCandidateStatuses();
   const router = useRouter();
-  const { paramJobId, paramCandidate, ...other } = props;
+  const { paramJobId, paramForJobId, paramCandidate, ...other } = props;
   const [statusCurrentCandidateAction, setStatusCurrentCandidateAction] = useState();
   const [statusIsCandidateRequestBeingMade, setStatusIsCandidateRequestBeingMade] = useState(false);
   const [statusWasCandidateRequestSuccessful, setStatusWasCandidateRequestSuccessful] =
@@ -70,7 +70,9 @@ export const CandidateEditForm = (props) => {
   // that displays the name of the current job (when this page is navigated to from the
   // job details page).
   const [fieldValueDropdownSelectedJob, setFieldValueDropdownSelectedJob] = useState(
-    typeof ReduxStore.getState().appState.general.currentlyUsedJobId === 'undefined'
+    typeof paramForJobId !== 'undefined' && !Number.isNaN(Number(paramForJobId))
+      ? { id: Number(paramForJobId), title: '' }
+      : typeof ReduxStore.getState().appState?.general?.currentlyUsedJobId === 'undefined'
       ? {
           id: 0,
           title: '',
@@ -155,43 +157,54 @@ export const CandidateEditForm = (props) => {
   });
 
   useEffect(() => {
-    let userJsonObje =
-      ReduxStore.getState().ejfRequestData[RestApiConstants.RequestUris.LOG_IN_USER].user;
-    let jobsArray;
-    if (userJsonObje.accountType === 'recruiter') {
-      jobsArray =
-        ReduxStore.getState().ejfRequestData[
-          RestApiConstants.RequestUris.GET_JOBS_WITHIN_LAST_N_DAYS
-        ].jobs;
+    const userJsonObje =
+      ReduxStore.getState().ejfRequestData?.[RestApiConstants.RequestUris.LOG_IN_USER]?.user;
+    if (!userJsonObje) {
+      return;
+    }
+    const jobsRequestUri =
+      userJsonObje.accountType === 'recruiter'
+        ? RestApiConstants.RequestUris.GET_JOBS_WITHIN_LAST_N_DAYS
+        : RestApiConstants.RequestUris.GET_JOBS_BY_COMPANY_ID;
+
+    const fillJobsDropdown = () => {
+      const jobsArray = ReduxStore.getState().ejfRequestData?.[jobsRequestUri]?.jobs || [];
+      const dropdownJobs = [];
+      for (const job of jobsArray) {
+        dropdownJobs.push({
+          key: job.id,
+          label: job.title + (job.company?.name ? ' (' + job.company.name + ')' : ''),
+          title: job.title,
+          location: job.location || '',
+        });
+      }
+      setConfigDropdownSelectedJobJobItems(dropdownJobs);
+    };
+
+    // The jobs list is normally already loaded by the Jobs page. If it isn't (for example the page was
+    // opened directly or the saved data is gone, which happens on phones), load it here instead of crashing.
+    if (Array.isArray(ReduxStore.getState().ejfRequestData?.[jobsRequestUri]?.jobs)) {
+      fillJobsDropdown();
+    } else if (userJsonObje.accountType === 'recruiter') {
+      EjfApi.makeGetJobsWithinLastNDaysRequestAsync(365, () => fillJobsDropdown());
+    } else if (userJsonObje.company?.id) {
+      EjfApi.makeGetJobsByCompanyIdRequestAsync(userJsonObje.company.id, () => fillJobsDropdown());
     } else {
-      jobsArray =
-        ReduxStore.getState().ejfRequestData[RestApiConstants.RequestUris.GET_JOBS_BY_COMPANY_ID]
-          .jobs;
+      setConfigDropdownSelectedJobJobItems([]);
     }
-
-    let dropdownJobs = [];
-    for (const job of jobsArray) {
-      dropdownJobs.push({
-        key: job.id,
-        label: job.title + ' (' + job.company.name + ')',
-        title: job.title,
-        location: job.location || '',
-      });
-
-      // This really has no effect, as updating useState variables does not
-      // update the UI.
-      // if (typeof paramJobId !== 'undefined' && job.id === parseInt(paramJobId)) {
-      //     setFieldValueDropdownSelectedJob({
-      //         id: job.id, title: job.title + ' (' + job.company.name + ')'
-      //     });
-      // }
-    }
-    setConfigDropdownSelectedJobJobItems(dropdownJobs);
 
     // Need to clear the relative Redux data.
     ReduxStore.dispatch(ReducerActions.AppState.General.setCurrentlyUsedJobId(undefined));
     ReduxStore.dispatch(ReducerActions.AppState.General.setCurrentlyUsedJobTitle(undefined));
   }, []);
+
+  // The page address can be read only after the first render, so apply the job from it when it arrives.
+  useEffect(() => {
+    if (typeof paramForJobId === 'undefined' || Number.isNaN(Number(paramForJobId))) return;
+    setFieldValueDropdownSelectedJob((prev) =>
+      prev.id === 0 ? { id: Number(paramForJobId), title: '' } : prev
+    );
+  }, [paramForJobId]);
 
   const handleFilesDrop = useCallback((newFiles) => {
     setFieldValueSelectedFiles((prevFiles) => {
@@ -279,8 +292,9 @@ export const CandidateEditForm = (props) => {
                       labelId="dropdown-select-job-label"
                       id="dropdown-select-job"
                       value={
+                        // '' (not undefined) keeps the field controlled, so a job set later still shows.
                         fieldValueDropdownSelectedJob.id === 0
-                          ? undefined
+                          ? ''
                           : fieldValueDropdownSelectedJob.id
                       }
                       label="Job"

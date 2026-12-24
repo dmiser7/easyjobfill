@@ -45,6 +45,8 @@ const Page = () => {
   const searchParams = useSearchParams();
   const urlQueryParamJobId = searchParams.get('jobId') || undefined;
   const urlQueryParamCandidateId = searchParams.get('candidateId') || undefined;
+  // Set by "Submit candidate" on a job page: preselects that job for a new candidate.
+  const urlQueryParamForJobId = searchParams.get('forJobId') || undefined;
   const [componentValueCandidate, setComponentValueCandidate] = useState();
 
   usePageView();
@@ -159,6 +161,7 @@ const Page = () => {
                 typeof componentValueCandidate !== 'undefined')) && (
               <CandidateEditForm
                 paramJobId={urlQueryParamJobId}
+                paramForJobId={urlQueryParamForJobId}
                 paramCandidate={componentValueCandidate}
               />
             )}
