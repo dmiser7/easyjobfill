@@ -230,14 +230,32 @@ export const InterviewNotesForm = (props) => {
               error={err(!values.phone.trim())}
             />
           </Stack>
-          <TextField
-            fullWidth
-            label={lockJobTitle ? 'Position' : 'Position (optional)'}
-            value={values.jobTitle}
-            onChange={set('jobTitle')}
-            disabled={lockJobTitle}
-            helperText={lockJobTitle ? 'From the job selected for this candidate.' : undefined}
-          />
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={2}
+          >
+            <TextField
+              fullWidth
+              required
+              label="Job"
+              value={values.jobTitle}
+              onChange={set('jobTitle')}
+              disabled={lockJobTitle}
+              error={err(!values.jobTitle.trim())}
+              helperText={lockJobTitle ? 'From the job selected for this candidate.' : undefined}
+            />
+            <TextField
+              fullWidth
+              label="Job location (optional)"
+              placeholder="e.g. Indianapolis, IN or Remote"
+              value={values.jobLocation}
+              onChange={set('jobLocation')}
+              disabled={lockJobTitle && Boolean(startValues.jobLocation)}
+              helperText={
+                lockJobTitle && startValues.jobLocation ? 'From the job selected for this candidate.' : undefined
+              }
+            />
+          </Stack>
 
           <FormControl error={err(!values.locationType)}>
             <FormLabel required>Location</FormLabel>
@@ -392,7 +410,11 @@ export const InterviewNotesForm = (props) => {
               onClick={() => {
                 setValues(
                   lockJobTitle
-                    ? { ...EMPTY_INTERVIEW_NOTES, jobTitle: startValues.jobTitle }
+                    ? {
+                        ...EMPTY_INTERVIEW_NOTES,
+                        jobTitle: startValues.jobTitle,
+                        jobLocation: startValues.jobLocation || '',
+                      }
                     : { ...EMPTY_INTERVIEW_NOTES }
                 );
                 setShowErrors(false);

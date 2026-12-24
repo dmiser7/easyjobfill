@@ -31,6 +31,7 @@ export const EMPTY_INTERVIEW_NOTES = Object.freeze({
   candidateName: '',
   phone: '',
   jobTitle: '',
+  jobLocation: '',
   locationType: '',
   locationDetail: '',
   workAuth: '',
@@ -45,8 +46,11 @@ export const EMPTY_INTERVIEW_NOTES = Object.freeze({
 export const defaultIntroMessage = (values) => {
   const name = values.candidateName?.trim() || 'this candidate';
   const job = values.jobTitle?.trim();
+  const place = values.jobLocation?.trim();
   return (
-    `I'm pleased to present ${name}${job ? ` for the ${job} position` : ''}. ` +
+    `I'm pleased to present ${name}${job ? ` for the ${job} position` : ''}${
+      job && place ? ` in ${place}` : ''
+    }. ` +
     "Below are the notes from the candidate's interview, covering location, work " +
     'authorization, pay requirements and the experience most relevant to this role.'
   );
@@ -81,6 +85,7 @@ export const validateInterviewNotes = (values) => {
   const problems = [];
   if (!values.candidateName?.trim()) problems.push("the candidate's name");
   if (!values.phone?.trim()) problems.push('a phone number');
+  if (!values.jobTitle?.trim()) problems.push('the job');
   if (!values.locationType) problems.push('the location');
   if (values.locationType && values.locationType !== 'remote' && !values.locationDetail?.trim()) {
     problems.push('where the candidate is located');
@@ -103,7 +108,11 @@ export const buildInterviewNotesModel = (values) => {
   });
   return {
     title: 'Candidate Interview Notes',
-    subtitle: [values.jobTitle?.trim() ? `Position: ${values.jobTitle.trim()}` : null, date]
+    subtitle: [
+      values.jobTitle?.trim() ? `Position: ${values.jobTitle.trim()}` : null,
+      values.jobLocation?.trim() ? `Location: ${values.jobLocation.trim()}` : null,
+      date,
+    ]
       .filter(Boolean)
       .join('  |  '),
     greeting: 'Dear Hiring Manager,',

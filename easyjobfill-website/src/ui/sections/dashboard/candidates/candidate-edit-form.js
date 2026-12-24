@@ -175,6 +175,7 @@ export const CandidateEditForm = (props) => {
         key: job.id,
         label: job.title + ' (' + job.company.name + ')',
         title: job.title,
+        location: job.location || '',
       });
 
       // This really has no effect, as updating useState variables does not
@@ -229,12 +230,14 @@ export const CandidateEditForm = (props) => {
     generalInfoDialogMesg = generalInfoDialogMessage;
   }
 
-  const selectedJobTitle =
-    fieldValueDropdownSelectedJob.title ||
-    (typeof configDropdownSelectedJobJobItems !== 'undefined'
+  // Look the job up in the job list: the title passed from a job page also has the company name in it,
+  // and the hiring manager's letter should only show the job title.
+  const selectedJobItem =
+    typeof configDropdownSelectedJobJobItems !== 'undefined'
       ? configDropdownSelectedJobJobItems.find((item) => item.key === fieldValueDropdownSelectedJob.id)
-          ?.title || ''
-      : '');
+      : undefined;
+  const selectedJobTitle = selectedJobItem?.title || '';
+  const selectedJobLocation = selectedJobItem?.location || '';
 
   return (
     <form
@@ -463,7 +466,7 @@ export const CandidateEditForm = (props) => {
                           >
                             <Button
                               variant="contained"
-                              disabled={fieldValueDropdownSelectedJob.id === 0}
+                              disabled={fieldValueDropdownSelectedJob.id === 0 || !selectedJobItem}
                               onClick={() => setIsInterviewNotesDialogOpen(true)}
                             >
                               {interviewNotesTemplateJobId !== null &&
@@ -534,6 +537,7 @@ export const CandidateEditForm = (props) => {
                             .join(' '),
                           phone: fieldValuePhoneNumber || '',
                           jobTitle: selectedJobTitle,
+                          jobLocation: selectedJobLocation,
                         }}
                         lockJobTitle
                         onAttach={(file) => {

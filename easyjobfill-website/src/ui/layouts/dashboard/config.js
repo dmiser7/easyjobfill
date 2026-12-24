@@ -90,7 +90,6 @@ export const useSections = () => {
       const candidatesItems = [{ title: 'List', path: paths.dashboard.candidates.index }];
       if (accountType === 'recruiter') {
         candidatesItems.push({ title: 'Add', path: paths.dashboard.candidates.edit });
-        candidatesItems.push({ title: 'Interview Notes', path: paths.dashboard.interviewNotes.index });
       }
 
       workspaceItems.push(
@@ -129,6 +128,14 @@ export const useSections = () => {
         icon: icon(MENU_ICONS[item.icon] || Link01Icon),
         external: isExternalUrl(item.url),
       }));
+    // Built in: always available to recruiters, whatever is set in Site Settings.
+    if (accountType === 'recruiter') {
+      resourceItems.unshift({
+        title: 'Interview Notes Template',
+        path: paths.dashboard.interviewNotes.index,
+        icon: icon(File04),
+      });
+    }
     if (isOperator && resourceItems.length > 0) {
       sections.push({
         subheader: 'Resources',
