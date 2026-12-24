@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
-import { useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -19,7 +18,6 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
-import { RestApiConstants } from 'src/rest-api/new';
 import {
   EMPTY_INTERVIEW_NOTES,
   LOCATION_OPTIONS,
@@ -31,19 +29,8 @@ import {
   downloadBlob,
   interviewNotesFileName,
   validateInterviewNotes,
+  workAuthNeedsDetail,
 } from 'src/utils/new/interview-notes-document';
-
-const useRecruiter = () => {
-  const logInUser = useSelector(
-    (state) => state.ejfRequestData?.[RestApiConstants.RequestUris.LOG_IN_USER]
-  );
-  const user = logInUser?.user || {};
-  return {
-    name: [user.firstName, user.lastName].filter(Boolean).join(' '),
-    email: user.emailAddress || user.email || '',
-    phone: user.phoneNumber || '',
-  };
-};
 
 const Preview = ({ model }) => (
   <Card
@@ -129,16 +116,6 @@ const Preview = ({ model }) => (
           </Typography>
         </Box>
       ))}
-      <Typography variant="body2">{model.closing}</Typography>
-      {model.signature.map((line, i) => (
-        <Typography
-          key={line}
-          variant="body2"
-          sx={{ fontWeight: i === 0 ? 600 : 400 }}
-        >
-          {line}
-        </Typography>
-      ))}
     </CardContent>
   </Card>
 );
@@ -153,13 +130,12 @@ const Preview = ({ model }) => (
  */
 export const InterviewNotesForm = (props) => {
   const { prefill, onAttach } = props;
-  const recruiter = useRecruiter();
   const startValues = useMemo(() => ({ ...EMPTY_INTERVIEW_NOTES, ...(prefill || {}) }), [prefill]);
   const [values, setValues] = useState(startValues);
   const [showErrors, setShowErrors] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const model = buildInterviewNotesModel(values, recruiter);
+  const model = buildInterviewNotesModel(values);
   const problems = validateInterviewNotes(values);
   const set = (field) => (event) => setValues((prev) => ({ ...prev, [field]: event.target.value }));
   const err = (cond) => showErrors && cond;
@@ -310,11 +286,11 @@ export const InterviewNotesForm = (props) => {
               ))}
             </RadioGroup>
           </FormControl>
-          {values.workAuth === 'visa' && (
+          {workAuthNeedsDetail(values.workAuth) && (
             <TextField
               fullWidth
               required
-              label="Visa type (e.g. H-1B, TN, F-1 OPT)"
+              label={WORK_AUTH_OPTIONS.find((o) => o.value === values.workAuth)?.detailLabel}
               value={values.visaType}
               onChange={set('visaType')}
               error={err(!values.visaType.trim())}

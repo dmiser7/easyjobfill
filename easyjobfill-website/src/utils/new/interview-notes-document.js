@@ -17,9 +17,15 @@ export const LOCATION_OPTIONS = Object.freeze([
 
 export const WORK_AUTH_OPTIONS = Object.freeze([
   { value: 'us_citizen', label: 'US Citizen' },
-  { value: 'green_card', label: 'Green Card' },
-  { value: 'visa', label: 'Visa' },
+  { value: 'green_card', label: 'Green Card (Permanent Resident)' },
+  { value: 'visa', label: 'Visa', detailLabel: 'Visa type (e.g. H-1B, TN, L-1, E-3)' },
+  { value: 'ead', label: 'Work Permit (EAD)', detailLabel: 'EAD category (e.g. F-1 OPT, STEM OPT, H-4, asylum)' },
+  { value: 'other', label: 'Other', detailLabel: 'Describe the work authorization' },
 ]);
+
+/** Work authorization types that need the specific type written in. */
+export const workAuthNeedsDetail = (value) =>
+  Boolean(WORK_AUTH_OPTIONS.find((o) => o.value === value)?.detailLabel);
 
 export const EMPTY_INTERVIEW_NOTES = Object.freeze({
   candidateName: '',
@@ -41,7 +47,7 @@ export const defaultIntroMessage = (values) => {
   const job = values.jobTitle?.trim();
   return (
     `I'm pleased to present ${name}${job ? ` for the ${job} position` : ''}. ` +
-    "Below are my notes from our interview, covering the candidate's location, work " +
+    "Below are the notes from the candidate's interview, covering location, work " +
     'authorization, pay requirements and the experience most relevant to this role.'
   );
 };
@@ -63,11 +69,11 @@ export const describeLocation = (values) => {
 };
 
 export const describeWorkAuth = (values) => {
-  if (values.workAuth === 'visa') {
-    const visa = values.visaType?.trim();
-    return visa ? `Visa (${visa})` : 'Visa';
-  }
-  return optionLabel(WORK_AUTH_OPTIONS, values.workAuth);
+  const label = optionLabel(WORK_AUTH_OPTIONS, values.workAuth);
+  const detail = values.visaType?.trim();
+  if (!workAuthNeedsDetail(values.workAuth)) return label;
+  if (values.workAuth === 'other') return detail || '';
+  return detail ? `${label}: ${detail}` : label;
 };
 
 /** Returns a list of problems; empty when the notes are ready to export. */
@@ -80,14 +86,16 @@ export const validateInterviewNotes = (values) => {
     problems.push('where the candidate is located');
   }
   if (!values.workAuth) problems.push('the work authorization');
-  if (values.workAuth === 'visa' && !values.visaType?.trim()) problems.push('the visa type');
+  if (workAuthNeedsDetail(values.workAuth) && !values.visaType?.trim()) {
+    problems.push('the specific work authorization type');
+  }
   if (!values.payRequirements?.trim()) problems.push('the pay requirements');
   if (!values.experienceSummary?.trim()) problems.push('the relevant experience summary');
   return problems;
 };
 
 /** Everything the Word file, the PDF and the on-screen preview show, in order. */
-export const buildInterviewNotesModel = (values, recruiter = {}) => {
+export const buildInterviewNotesModel = (values) => {
   const date = new Date().toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
@@ -117,8 +125,6 @@ export const buildInterviewNotesModel = (values, recruiter = {}) => {
         body: values.experienceSummary?.trim(),
       },
     ],
-    closing: 'Best regards,',
-    signature: [recruiter.name, recruiter.email, recruiter.phone].filter(Boolean),
   };
 };
 
@@ -219,9 +225,6 @@ export async function createInterviewNotesDocx(model) {
     splitParagraphs(section.body).forEach((t) => children.push(p(t, { after: 160 })));
   });
 
-  children.push(p('', { after: 120 }));
-  children.push(p(model.closing, { after: 60 }));
-  model.signature.forEach((line, i) => children.push(p(line, { bold: i === 0, after: 0 })));
 
   const doc = new Document({
     creator: 'easyJOBFILL',
@@ -256,8 +259,6 @@ export async function createInterviewNotesPdf(model) {
     label: { width: '32%', backgroundColor: '#F3F4F6', padding: 6, fontFamily: 'Helvetica-Bold' },
     value: { width: '68%', padding: 6 },
     heading: { fontSize: 13, fontFamily: 'Helvetica-Bold', color: `#${BRAND}`, marginTop: 14, marginBottom: 6 },
-    closing: { marginTop: 18 },
-    sigName: { fontFamily: 'Helvetica-Bold', marginTop: 4 },
   });
 
   const doc = h(
@@ -288,11 +289,7 @@ export async function createInterviewNotesPdf(model) {
         ...splitParagraphs(section.body).map((t, i) =>
           h(Text, { key: `s${si}-${i}`, style: s.para }, t)
         ),
-      ]),
-      h(Text, { style: s.closing }, model.closing),
-      ...model.signature.map((line, i) =>
-        h(Text, { key: `sig${i}`, style: i === 0 ? s.sigName : undefined }, line)
-      )
+      ])
     )
   );
   return pdf(doc).toBlob();
