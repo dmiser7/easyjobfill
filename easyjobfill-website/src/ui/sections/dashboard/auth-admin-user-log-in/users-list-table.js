@@ -25,7 +25,6 @@ import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
-import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 
@@ -40,7 +39,6 @@ import { RouterLink } from 'src/ui/components/router-link';
 import { Scrollbar } from 'src/ui/components/scrollbar';
 import { paths } from 'src/paths';
 
-const ROWS_PER_PAGE_OPTIONS = [200, 400, 800];
 
 export const UsersListTable = (props) => {
   const router = useRouter();
@@ -271,15 +269,15 @@ export const UsersListTable = (props) => {
           </Button>
         </DialogActions>
       </Dialog>
-      <TablePagination
-        component="div"
-        count={count}
-        onPageChange={onPageChange}
-        onRowsPerPageChange={onRowsPerPageChange}
-        page={page}
-        rowsPerPage={rowsPerPage}
-        rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
-      />
+      {count > 0 && (
+        <Typography
+          color="text.secondary"
+          variant="body2"
+          sx={{ px: 3, py: 2 }}
+        >
+          {count === 1 ? '1 user' : count + ' users'}
+        </Typography>
+      )}
     </Box>
   );
 };
