@@ -161,11 +161,8 @@ const useAllApplicationUsersStore = (filterAndPageManagementState) => {
                 }
             }*/
 
-      let startIndex = filterAndPageManagementState.rowsPerPage * filterAndPageManagementState.page;
-      let allApplicationUsersArrayCut = dataItemsFilteredArray.slice(
-        startIndex,
-        startIndex + filterAndPageManagementState.rowsPerPage
-      );
+      // Everyone on one page: scroll instead of paging.
+      let allApplicationUsersArrayCut = dataItemsFilteredArray;
 
       if (isMounted()) {
         setState({
@@ -240,6 +237,11 @@ const Page = () => {
                 page={filterAndPageManagement.state.page}
                 rowsPerPage={filterAndPageManagement.state.rowsPerPage}
                 filters={filterAndPageManagement.state.filters}
+                onUserDeleted={() =>
+                  filterAndPageManagement.handleFiltersChange({
+                    ...filterAndPageManagement.state.filters,
+                  })
+                }
               />
             </Card>
           </Stack>

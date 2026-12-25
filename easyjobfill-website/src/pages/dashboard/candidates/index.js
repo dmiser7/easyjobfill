@@ -133,17 +133,14 @@ const useCandidatesStore = (filterAndPageManagementState) => {
         }
       }
 
-      let startIndex = filterAndPageManagementState.rowsPerPage * filterAndPageManagementState.page;
       candidatesFilteredArray.sort((a, b) => {
         const dateA = new Date(a.createdAt);
         const dateB = new Date(b.createdAt);
         return dateB - dateA;
       });
 
-      let candidatesArrayCut = candidatesFilteredArray.slice(
-        startIndex,
-        startIndex + filterAndPageManagementState.rowsPerPage
-      );
+      // Everything on one page: users scroll instead of paging through 10 at a time.
+      let candidatesArrayCut = candidatesFilteredArray;
 
       let _candIdJobNamesSubmittedToMap = {};
       for (const _candidate of candidatesFilteredArray) {

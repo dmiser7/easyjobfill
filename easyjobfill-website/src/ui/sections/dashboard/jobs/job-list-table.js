@@ -11,7 +11,6 @@ import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
-import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 
@@ -25,7 +24,6 @@ import { Scrollbar } from 'src/ui/components/scrollbar';
 import { SeverityPill } from 'src/ui/components/severity-pill';
 import { paths } from 'src/paths';
 
-const ROWS_PER_PAGE_OPTIONS = [5, 10, 25];
 
 const STATUS_PILL_COLOR = {
   open: 'success',
@@ -170,15 +168,15 @@ export const JobListTable = (props) => {
           </TableBody>
         </Table>
       </Scrollbar>
-      <TablePagination
-        component="div"
-        count={count}
-        onPageChange={onPageChange}
-        onRowsPerPageChange={onRowsPerPageChange}
-        page={page}
-        rowsPerPage={rowsPerPage}
-        rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
-      />
+      {count > 0 && (
+        <Typography
+          color="text.secondary"
+          variant="body2"
+          sx={{ px: 3, py: 2 }}
+        >
+          {count === 1 ? '1 job' : count + ' jobs'}
+        </Typography>
+      )}
     </Box>
   );
 };

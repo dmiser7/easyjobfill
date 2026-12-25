@@ -1015,7 +1015,7 @@ public class UsersEndpoint {
         ResultSet reslSet = null;
         try {
             prepStmt = connection.prepareStatement("SELECT row_to_json(sq) FROM (SELECT " + selcClauseColmsStrnBldr +
-                    " FROM " + DbConstants.SQL.Users.TBL_USER_RECRUITER + ") AS sq");
+                    " FROM " + DbConstants.SQL.Users.TBL_USER_RECRUITER + " WHERE deleted_at IS NULL) AS sq");
             reslSet = prepStmt.executeQuery();
             while (reslSet.next()) {
                 JSONObject rowToJsonObje = new JSONObject(reslSet.getString("row_to_json"));
@@ -1024,7 +1024,7 @@ public class UsersEndpoint {
                 userRecruitersJsonArray.put(rowToJsonObje);
             }
             prepStmt = connection.prepareStatement("SELECT row_to_json(sq) FROM (SELECT " + selcClauseColmsStrnBldr +
-                    " FROM " + DbConstants.SQL.Users.TBL_USER_EMPLOYEE + ") AS sq");
+                    " FROM " + DbConstants.SQL.Users.TBL_USER_EMPLOYEE + " WHERE deleted_at IS NULL) AS sq");
             reslSet = prepStmt.executeQuery();
             while (reslSet.next()) {
                 JSONObject rowToJsonObje = new JSONObject(reslSet.getString("row_to_json"));
@@ -1033,7 +1033,7 @@ public class UsersEndpoint {
                 userEmployeesJsonArray.put(rowToJsonObje);
             }
             prepStmt = connection.prepareStatement("SELECT row_to_json(sq) FROM (SELECT " + selcClauseColmsStrnBldr +
-                    " FROM " + DbConstants.SQL.Users.TBL_USER_SEARCH_FIRM + ") AS sq");
+                    " FROM " + DbConstants.SQL.Users.TBL_USER_SEARCH_FIRM + " WHERE deleted_at IS NULL) AS sq");
             reslSet = prepStmt.executeQuery();
             while (reslSet.next()) {
                 JSONObject rowToJsonObje = new JSONObject(reslSet.getString("row_to_json"));

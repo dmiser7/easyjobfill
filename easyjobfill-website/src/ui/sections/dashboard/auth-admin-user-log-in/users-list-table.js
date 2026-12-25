@@ -3,6 +3,16 @@ import numeral from 'numeral';
 import PropTypes from 'prop-types';
 import ArrowRightIcon from '@untitled-ui/icons-react/build/esm/ArrowRight';
 import Edit02Icon from '@untitled-ui/icons-react/build/esm/Edit02';
+import Trash01Icon from '@untitled-ui/icons-react/build/esm/Trash01';
+import Alert from '@mui/material/Alert';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Tooltip from '@mui/material/Tooltip';
+import toast from 'react-hot-toast';
+import { deleteUserAsAdmin } from 'src/rest-api/new/admin-api';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -15,7 +25,6 @@ import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
-import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 
@@ -30,7 +39,6 @@ import { RouterLink } from 'src/ui/components/router-link';
 import { Scrollbar } from 'src/ui/components/scrollbar';
 import { paths } from 'src/paths';
 
-const ROWS_PER_PAGE_OPTIONS = [200, 400, 800];
 
 export const UsersListTable = (props) => {
   const router = useRouter();
@@ -43,8 +51,62 @@ export const UsersListTable = (props) => {
     rowsPerPage = 0,
     selected = [],
     filters = {},
+    onUserDeleted = () => {},
   } = props;
   const [statusIsLoggingIn, setStatusIsLoggingIn] = useState(false);
+  const [userToDelete, setUserToDelete] = useState(null);
+  const [cancelStripe, setCancelStripe] = useState(true);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleConfirmDelete = async () => {
+    if (!userToDelete || isDeleting) return;
+    const adminKey =
+      ReduxStore.getState().ejfRequestData?.[RestApiConstants.RequestUris.LOG_IN_USER]?.user
+        ?.adminAuthenticationKey;
+    if (!adminKey) {
+      toast.error('Your admin key is missing. Log out and log back in as admin.');
+      return;
+    }
+    setIsDeleting(true);
+    try {
+      const result = await deleteUserAsAdmin(
+        userToDelete.id,
+        userToDelete.accountType,
+        userToDelete.accountType === 'recruiter' && cancelStripe,
+        adminKey
+      );
+      // Take the user out of the saved list so it disappears right away.
+      const stored =
+        ReduxStore.getState().ejfRequestData?.[RestApiConstants.RequestUris.GET_ALL_APPLICATION_USERS]
+          ?.allApplicationUsers || {};
+      const without = (list) => (list || []).filter((u) => u.id !== userToDelete.id);
+      ReduxStore.dispatch(
+        ReducerActions.EjfRequestData.setData(RestApiConstants.RequestUris.GET_ALL_APPLICATION_USERS, {
+          allApplicationUsers: {
+            ...stored,
+            recruiters: userToDelete.accountType === 'recruiter' ? without(stored.recruiters) : stored.recruiters,
+            employees: userToDelete.accountType === 'employee' ? without(stored.employees) : stored.employees,
+            searchFirms:
+              userToDelete.accountType !== 'recruiter' && userToDelete.accountType !== 'employee'
+                ? without(stored.searchFirms)
+                : stored.searchFirms,
+          },
+        })
+      );
+      const name = `${userToDelete.firstName} ${userToDelete.lastName}`;
+      if (result.stripeMessage && result.hadPaidSubscription && !result.stripeSubscriptionCanceled) {
+        toast(`${name}'s account was deleted. ${result.stripeMessage}`, { duration: 10000 });
+      } else {
+        toast.success(`${name}'s account was deleted.${result.stripeMessage ? ' ' + result.stripeMessage : ''}`);
+      }
+      setUserToDelete(null);
+      onUserDeleted();
+    } catch (e) {
+      toast.error(e.message || 'The account could not be deleted.');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   let isCompanyUser =
     typeof filters.isEmployeeUsers !== 'undefined' ||
@@ -65,6 +127,7 @@ export const UsersListTable = (props) => {
               <TableCell>Phone Number</TableCell>
               <TableCell>Email Address</TableCell>
               <TableCell align="right">Log In</TableCell>
+              <TableCell align="right">Delete</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -129,21 +192,92 @@ export const UsersListTable = (props) => {
                       </SvgIcon>
                     </IconButton>
                   </TableCell>
+                  <TableCell align="right">
+                    <Tooltip title="Delete this account">
+                      <IconButton
+                        color="error"
+                        onClick={() => {
+                          setCancelStripe(true);
+                          setUserToDelete(dataItem);
+                        }}
+                      >
+                        <SvgIcon>
+                          <Trash01Icon />
+                        </SvgIcon>
+                      </IconButton>
+                    </Tooltip>
+                  </TableCell>
                 </TableRow>
               );
             })}
           </TableBody>
         </Table>
       </Scrollbar>
-      <TablePagination
-        component="div"
-        count={count}
-        onPageChange={onPageChange}
-        onRowsPerPageChange={onRowsPerPageChange}
-        page={page}
-        rowsPerPage={rowsPerPage}
-        rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
-      />
+      <Dialog
+        open={Boolean(userToDelete)}
+        onClose={() => !isDeleting && setUserToDelete(null)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>Delete this account?</DialogTitle>
+        <DialogContent>
+          {userToDelete && (
+            <Stack spacing={2}>
+              <Typography>
+                <b>
+                  {userToDelete.firstName} {userToDelete.lastName}
+                </b>{' '}
+                ({userToDelete.emailAddress}) will no longer be able to log in, and the account will
+                be removed from your lists. Their jobs, candidates and records are kept.
+              </Typography>
+              {userToDelete.accountType === 'recruiter' && (
+                <>
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={cancelStripe}
+                        onChange={(e) => setCancelStripe(e.target.checked)}
+                      />
+                    }
+                    label="If they have a paid plan, cancel their Stripe subscription now so they aren't charged again"
+                  />
+                  {!cancelStripe && (
+                    <Alert severity="warning">
+                      Stripe will keep charging them until you cancel the subscription in Stripe.
+                    </Alert>
+                  )}
+                </>
+              )}
+            </Stack>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button
+            color="inherit"
+            disabled={isDeleting}
+            onClick={() => setUserToDelete(null)}
+          >
+            Keep account
+          </Button>
+          <Button
+            color="error"
+            variant="contained"
+            disabled={isDeleting}
+            onClick={handleConfirmDelete}
+          >
+            {isDeleting ? 'Deleting…' : 'Delete account'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+      {count > 0 && (
+        <Typography
+          color="text.secondary"
+          variant="body2"
+          sx={{ px: 3, py: 2 }}
+        >
+          {count === 1 ? '1 user' : count + ' users'}
+        </Typography>
+      )}
     </Box>
   );
 };

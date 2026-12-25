@@ -1,0 +1,135 @@
+import { useCallback, useEffect, useState } from 'react';
+import PropTypes from 'prop-types';
+import RefreshCw01Icon from '@untitled-ui/icons-react/build/esm/RefreshCw01';
+import Users01Icon from '@untitled-ui/icons-react/build/esm/Users01';
+import Avatar from '@mui/material/Avatar';
+import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import Chip from '@mui/material/Chip';
+import IconButton from '@mui/material/IconButton';
+import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
+import SvgIcon from '@mui/material/SvgIcon';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
+
+import { fetchSubscriptionStats } from 'src/rest-api/new/admin-api';
+
+const PLAN_LABELS = [
+  ['starter', 'Starter'],
+  ['basic', 'Basic'],
+  ['semi_pro', 'Semi-Pro'],
+  ['pro', 'Pro'],
+];
+
+/** Admin only: how many recruiters have a paid plan right now. */
+export const OverviewSubscribedUsers = ({ adminKey }) => {
+  const [stats, setStats] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setStats(await fetchSubscriptionStats(adminKey));
+    } catch (e) {
+      setError(
+        e instanceof TypeError
+          ? "Couldn't load the numbers right now. Try refreshing."
+          : e.message || "Couldn't load the numbers."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [adminKey]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  return (
+    <Card>
+      <Stack
+        direction="row"
+        spacing={3}
+        alignItems="center"
+        sx={{ px: 4, py: 3 }}
+      >
+        <Avatar sx={{ bgcolor: 'primary.lightest', color: 'primary.main', height: 56, width: 56 }}>
+          <SvgIcon>
+            <Users01Icon />
+          </SvgIcon>
+        </Avatar>
+        <Box sx={{ flexGrow: 1 }}>
+          <Typography
+            color="text.secondary"
+            variant="body2"
+          >
+            Subscribed users
+          </Typography>
+          {loading && !stats ? (
+            <Skeleton
+              variant="text"
+              width={60}
+              height={44}
+            />
+          ) : error ? (
+            <Typography
+              color="error"
+              variant="body2"
+            >
+              {error}
+            </Typography>
+          ) : (
+            <Typography variant="h3">{stats.totalSubscribed}</Typography>
+          )}
+        </Box>
+        <Tooltip title="Refresh">
+          <span>
+            <IconButton
+              onClick={load}
+              disabled={loading}
+            >
+              <SvgIcon>
+                <RefreshCw01Icon />
+              </SvgIcon>
+            </IconButton>
+          </span>
+        </Tooltip>
+      </Stack>
+      {stats && !error && (
+        <Stack
+          direction="row"
+          spacing={1}
+          useFlexGap
+          flexWrap="wrap"
+          alignItems="center"
+          sx={{ px: 4, pb: 3 }}
+        >
+          {PLAN_LABELS.map(([key, label]) => (
+            <Chip
+              key={key}
+              size="small"
+              variant="outlined"
+              label={`${label}: ${stats.byPlan?.[key] ?? 0}`}
+            />
+          ))}
+          {stats.canceling > 0 && (
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ ml: 1 }}
+            >
+              {stats.canceling} set to cancel at the end of their billing period
+            </Typography>
+          )}
+        </Stack>
+      )}
+    </Card>
+  );
+};
+
+OverviewSubscribedUsers.propTypes = {
+  adminKey: PropTypes.string,
+};

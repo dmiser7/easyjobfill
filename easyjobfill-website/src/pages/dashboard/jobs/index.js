@@ -249,11 +249,8 @@ const useJobsStore = (filterAndPageManagementState) => {
         }
       }
 
-      let startIndex = filterAndPageManagementState.rowsPerPage * filterAndPageManagementState.page;
-      let jobsArrayCut = jobsFilteredArray.slice(
-        startIndex,
-        startIndex + filterAndPageManagementState.rowsPerPage
-      );
+      // Everything on one page: users scroll instead of paging through 10 at a time.
+      let jobsArrayCut = jobsFilteredArray;
 
       if (isMounted()) {
         setState({
