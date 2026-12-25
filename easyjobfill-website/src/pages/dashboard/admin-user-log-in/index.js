@@ -240,6 +240,11 @@ const Page = () => {
                 page={filterAndPageManagement.state.page}
                 rowsPerPage={filterAndPageManagement.state.rowsPerPage}
                 filters={filterAndPageManagement.state.filters}
+                onUserDeleted={() =>
+                  filterAndPageManagement.handleFiltersChange({
+                    ...filterAndPageManagement.state.filters,
+                  })
+                }
               />
             </Card>
           </Stack>

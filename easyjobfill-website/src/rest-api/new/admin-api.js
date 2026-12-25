@@ -1,0 +1,54 @@
+/*
+ * File:
+ *   admin-api.js
+ *
+ * Description:
+ *   Admin-only requests: deleting user accounts and counting subscribed users.
+ *   They use the admin key from the admin's log-in.
+ */
+
+import RestApiConstants from './rest-api-constants';
+
+const adminHeaders = (adminAuthenticationKey) => ({
+  ...RestApiConstants.DEFAULT_REQUEST_HEADERS,
+  Authorization: 'Bearer ' + adminAuthenticationKey,
+});
+
+const readJson = async (response) => {
+  try {
+    return await response.json();
+  } catch (e) {
+    return {};
+  }
+};
+
+/** Resolves with { totalSubscribed, canceling, byPlan: { starter, basic, semi_pro, pro } }. */
+export async function fetchSubscriptionStats(adminAuthenticationKey) {
+  const response = await fetch(`${RestApiConstants.BASE_URL}/admin/subscription_stats`, {
+    headers: adminHeaders(adminAuthenticationKey),
+  });
+  const json = await readJson(response);
+  if (!response.ok || json.status !== 'OK') {
+    throw new Error(json?.error?.message || `Could not load subscription numbers (HTTP ${response.status})`);
+  }
+  return json;
+}
+
+/**
+ * Delete a user account as the admin (no password needed).
+ * accountType: 'recruiter' | 'employee' | 'searchFirm'
+ * Resolves with { hadPaidSubscription, stripeSubscriptionCanceled, stripeMessage }.
+ */
+export async function deleteUserAsAdmin(userId, accountType, cancelStripeSubscription, adminAuthenticationKey) {
+  const type = accountType === 'searchFirm' ? 'search_firm' : accountType;
+  const response = await fetch(
+    `${RestApiConstants.BASE_URL}/admin/users/${encodeURIComponent(userId)}/${type}` +
+      `?cancelStripeSubscription=${cancelStripeSubscription ? 'true' : 'false'}`,
+    { method: 'DELETE', headers: adminHeaders(adminAuthenticationKey) }
+  );
+  const json = await readJson(response);
+  if (!response.ok || json.status !== 'OK') {
+    throw new Error(json?.error?.message || `The account could not be deleted (HTTP ${response.status})`);
+  }
+  return json;
+}

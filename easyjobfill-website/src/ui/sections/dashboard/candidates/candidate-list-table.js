@@ -13,7 +13,6 @@ import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
-import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 
@@ -221,15 +220,15 @@ export const CandidateListTable = (props) => {
           </TableBody>
         </Table>
       </Scrollbar>
-      <TablePagination
-        component="div"
-        count={count}
-        onPageChange={onPageChange}
-        onRowsPerPageChange={onRowsPerPageChange}
-        page={page}
-        rowsPerPage={rowsPerPage}
-        rowsPerPageOptions={[5, 10, 25]}
-      />
+      {count > 0 && (
+        <Typography
+          color="text.secondary"
+          variant="body2"
+          sx={{ px: 3, py: 2 }}
+        >
+          {count === 1 ? '1 candidate' : count + ' candidates'}
+        </Typography>
+      )}
     </Box>
   );
 };

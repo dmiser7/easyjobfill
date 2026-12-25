@@ -15,6 +15,7 @@ import { usePageView } from 'src/ui/hooks/use-page-view';
 import { useSettings } from 'src/ui/hooks/use-settings';
 import { Layout as DashboardLayout } from 'src/ui/layouts/dashboard';
 import { OverviewBanner } from 'src/ui/sections/dashboard/overview/overview-banner';
+import { OverviewSubscribedUsers } from 'src/ui/sections/dashboard/overview/overview-subscribed-users';
 import { OverviewAllJobs } from 'src/ui/sections/dashboard/overview/overview-all-jobs';
 import { OverviewAllCandidates } from 'src/ui/sections/dashboard/overview/overview-all-candidates';
 
@@ -102,6 +103,11 @@ const Page = () => {
                 </Typography>
               </Stack>
             </Grid>
+            {compValueUserJsonObje.accountType === 'admin' && (
+              <Grid xs={12}>
+                <OverviewSubscribedUsers adminKey={compValueUserJsonObje.adminAuthenticationKey} />
+              </Grid>
+            )}
             <Grid
               xs={12}
               md={6}
