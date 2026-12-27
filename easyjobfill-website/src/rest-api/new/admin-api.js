@@ -64,3 +64,19 @@ export async function fetchAllUsersAsAdmin(adminAuthenticationKey) {
   }
   return json.allApplicationUsers;
 }
+
+/**
+ * Sync recruiter plans in the database from Stripe. With apply=false it only reports what would change.
+ * Resolves with { applied, activeInStripe, updated[], setToFree[], notLinkedToAccount[], skipped[], alreadyCorrect }.
+ */
+export async function syncPlansFromStripe(adminAuthenticationKey, apply) {
+  const response = await fetch(
+    `${RestApiConstants.BASE_URL}/admin/stripe_sync?apply=${apply ? 'true' : 'false'}`,
+    { method: 'POST', headers: adminHeaders(adminAuthenticationKey) }
+  );
+  const json = await readJson(response);
+  if (!response.ok || json.status !== 'OK') {
+    throw new Error(json?.error?.message || `The sync failed (HTTP ${response.status})`);
+  }
+  return json;
+}
