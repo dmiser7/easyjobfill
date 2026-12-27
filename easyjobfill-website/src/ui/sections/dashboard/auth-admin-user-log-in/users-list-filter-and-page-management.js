@@ -32,7 +32,7 @@ const FILTER_TABS = [
 ];
 
 export const UsersListFilterAndPageManagement = (props) => {
-  const { onFiltersChange, onSortChange, sortBy, sortDir } = props;
+  const { onFiltersChange, onSortChange, sortBy, sortDir, forceTab } = props;
   const queryRef = useRef(null);
 
   const [currentTabJobStatus, setCurrentTab] = useState('isEmployeeUsers');
@@ -99,6 +99,14 @@ export const UsersListFilterAndPageManagement = (props) => {
       return updatedFilters;
     });
   }, []);
+
+  // Lets the page switch tabs, e.g. to Recruiters when a plan is clicked. forceTab: { value, token }.
+  useEffect(() => {
+    if (forceTab?.value && forceTab.value !== currentTabJobStatus) {
+      handleTabsChange(null, forceTab.value, allFilters);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [forceTab?.token]);
 
   const handleCompaniesSearchQueryChange = useCallback((event, currentAllFilters) => {
     event.preventDefault();

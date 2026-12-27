@@ -14,6 +14,8 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
 import { fetchSubscriptionStats } from 'src/rest-api/new/admin-api';
+import { paths } from 'src/paths';
+import { useRouter } from 'src/ui/hooks/use-router';
 import { StripeSyncButton } from './stripe-sync-dialog';
 
 const PLAN_LABELS = [
@@ -24,7 +26,22 @@ const PLAN_LABELS = [
 ];
 
 /** Admin only: how many recruiters have a paid plan right now. */
-export const OverviewSubscribedUsers = ({ adminKey, onSynced }) => {
+export const OverviewSubscribedUsers = ({ adminKey, onSynced, selectedPlan, onPlanClick }) => {
+  const router = useRouter();
+  // On User Log In the page filters the list; anywhere else, open User Log In filtered to that plan.
+  const choosePlan = (plan) => {
+    if (onPlanClick) {
+      onPlanClick(plan);
+    } else {
+      router.push(`${paths.dashboard.adminUserLogIn.index}?plan=${plan}`);
+    }
+  };
+  const chipProps = (plan) => ({
+    clickable: true,
+    onClick: () => choosePlan(plan),
+    color: selectedPlan === plan ? 'primary' : 'default',
+    variant: selectedPlan === plan ? 'filled' : 'outlined',
+  });
   const [stats, setStats] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -115,19 +132,24 @@ export const OverviewSubscribedUsers = ({ adminKey, onSynced }) => {
           alignItems="center"
           sx={{ px: 4, pb: 3 }}
         >
+          <Chip
+            size="small"
+            label={`All paid: ${stats.totalSubscribed}`}
+            {...chipProps('paid')}
+          />
           {PLAN_LABELS.map(([key, label]) => (
             <Chip
               key={key}
               size="small"
-              variant="outlined"
               label={`${label}: ${stats.byPlan?.[key] ?? 0}`}
+              {...chipProps(key)}
             />
           ))}
           {stats.byPlan?.other > 0 && (
             <Chip
               size="small"
-              variant="outlined"
               label={`Other: ${stats.byPlan.other}`}
+              {...chipProps('other')}
             />
           )}
           {stats.canceling > 0 && (
@@ -157,4 +179,6 @@ export const OverviewSubscribedUsers = ({ adminKey, onSynced }) => {
 OverviewSubscribedUsers.propTypes = {
   adminKey: PropTypes.string,
   onSynced: PropTypes.func,
+  selectedPlan: PropTypes.string,
+  onPlanClick: PropTypes.func,
 };

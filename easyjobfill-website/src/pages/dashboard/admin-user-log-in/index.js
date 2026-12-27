@@ -18,6 +18,8 @@ import { Seo } from 'src/ui/components/seo';
 import { useMounted } from 'src/ui/hooks/use-mounted';
 import { usePageView } from 'src/ui/hooks/use-page-view';
 import { paths } from 'src/paths';
+import { useSearchParams } from 'src/ui/hooks/use-search-params';
+import Chip from '@mui/material/Chip';
 import { Layout as DashboardLayout } from 'src/ui/layouts/dashboard';
 import { UsersListFilterAndPageManagement } from 'src/ui/sections/dashboard/auth-admin-user-log-in/users-list-filter-and-page-management';
 import { UsersListTable } from 'src/ui/sections/dashboard/auth-admin-user-log-in/users-list-table';
@@ -41,12 +43,28 @@ const useFilterAndPageManagement = () => {
     rowsPerPage: DEFAULT_NUM_ROWS_PER_PAGE,
     sortBy: 'updatedAt',
     sortDir: 'desc',
+    // Recruiter plan to show only: 'starter' | 'basic' | 'semi_pro' | 'pro' | 'other' | 'paid' (any) | null
+    planFilter: null,
   });
 
   const handleFiltersChange = useCallback((filters) => {
     setState((prevState) => ({
       ...prevState,
       filters,
+      // The plan filter only applies to the Recruiters tab.
+      planFilter: filters?.isRecruiterUsers ? prevState.planFilter : null,
+    }));
+  }, []);
+
+  // Recalculate the list (e.g. after new data arrives) without touching the current tab or filters.
+  const handleDataRefresh = useCallback(() => {
+    setState((prevState) => ({ ...prevState, refreshedAt: Date.now() }));
+  }, []);
+
+  const handlePlanFilterChange = useCallback((planFilter) => {
+    setState((prevState) => ({
+      ...prevState,
+      planFilter,
     }));
   }, []);
 
@@ -74,6 +92,8 @@ const useFilterAndPageManagement = () => {
 
   return {
     handleFiltersChange,
+    handlePlanFilterChange,
+    handleDataRefresh,
     handleSortChange,
     handlePageChange,
     handleRowsPerPageChange,
@@ -116,6 +136,13 @@ const useAllApplicationUsersStore = (filterAndPageManagementState) => {
         for (const dataItem of allApplicationUsersArray.searchFirms) {
           dataItemsFilteredArray.push(dataItem);
         }
+      }
+
+      const planFilter = filterAndPageManagementState.planFilter;
+      if (planFilter && filterAndPageManagementState.filters.isRecruiterUsers) {
+        dataItemsFilteredArray = dataItemsFilteredArray.filter((dataItem) =>
+          planFilter === 'paid' ? Boolean(dataItem.plan) : dataItem.plan === planFilter
+        );
       }
 
       if (typeof filterAndPageManagementState.filters.jobsSearchQuery !== 'undefined') {
@@ -200,6 +227,28 @@ const Page = () => {
   const filterAndPageManagement = useFilterAndPageManagement();
   let jobsStore = useAllApplicationUsersStore(filterAndPageManagement.state);
   const [statsKey, setStatsKey] = useState(0);
+  const [forceTab, setForceTab] = useState(null);
+  const searchParams = useSearchParams();
+  const urlPlan = searchParams.get('plan');
+
+  const showPlan = useCallback(
+    (plan) => {
+      const next = plan === filterAndPageManagement.state.planFilter ? null : plan;
+      if (next) {
+        setForceTab({ value: 'isRecruiterUsers', token: Date.now() });
+      }
+      // Applied after the tab switch, which resets the filters.
+      setTimeout(() => filterAndPageManagement.handlePlanFilterChange(next), 0);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [filterAndPageManagement.state.planFilter]
+  );
+
+  // Opened from a plan on the Overview card: /dashboard/admin-user-log-in?plan=basic
+  useEffect(() => {
+    if (urlPlan) showPlan(urlPlan);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlPlan]);
   const adminKey =
     ReduxStore.getState().ejfRequestData?.[RestApiConstants.RequestUris.LOG_IN_USER]?.user
       ?.adminAuthenticationKey;
@@ -214,12 +263,12 @@ const Page = () => {
           allApplicationUsers,
         })
       );
-      filterAndPageManagement.handleFiltersChange({ ...filterAndPageManagement.state.filters });
+      filterAndPageManagement.handleDataRefresh();
     } catch (e) {
       console.error(e);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adminKey, filterAndPageManagement.state.filters]);
+  }, [adminKey]);
 
   useEffect(() => {
     refreshUsers();
@@ -254,14 +303,47 @@ const Page = () => {
               key={statsKey}
               adminKey={adminKey}
               onSynced={refreshUsers}
+              selectedPlan={filterAndPageManagement.state.planFilter}
+              onPlanClick={showPlan}
             />
             <Card>
               <UsersListFilterAndPageManagement
+                forceTab={forceTab}
                 onFiltersChange={filterAndPageManagement.handleFiltersChange}
                 onSortChange={filterAndPageManagement.handleSortChange}
                 sortBy={filterAndPageManagement.state.sortBy}
                 sortDir={filterAndPageManagement.state.sortDir}
               />
+              {filterAndPageManagement.state.planFilter && (
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  alignItems="center"
+                  sx={{ px: 3, pb: 2 }}
+                >
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                  >
+                    Showing recruiters on:
+                  </Typography>
+                  <Chip
+                    color="primary"
+                    size="small"
+                    label={
+                      {
+                        paid: 'Any paid plan',
+                        starter: 'Starter',
+                        basic: 'Basic',
+                        semi_pro: 'Semi-Pro',
+                        pro: 'Pro',
+                        other: 'Other paid plan',
+                      }[filterAndPageManagement.state.planFilter] || filterAndPageManagement.state.planFilter
+                    }
+                    onDelete={() => filterAndPageManagement.handlePlanFilterChange(null)}
+                  />
+                </Stack>
+              )}
               <UsersListTable
                 count={jobsStore.jobsCount}
                 items={jobsStore.jobs}
@@ -271,9 +353,7 @@ const Page = () => {
                 rowsPerPage={filterAndPageManagement.state.rowsPerPage}
                 filters={filterAndPageManagement.state.filters}
                 onUserDeleted={() => {
-                  filterAndPageManagement.handleFiltersChange({
-                    ...filterAndPageManagement.state.filters,
-                  });
+                  filterAndPageManagement.handleDataRefresh();
                   refreshUsers();
                   setStatsKey((k) => k + 1);
                 }}
