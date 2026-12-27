@@ -55,7 +55,7 @@ export async function deleteUserAsAdmin(userId, accountType, cancelStripeSubscri
 
 /** The current user lists, with each paid recruiter's plan. Resolves with { recruiters, employees, searchFirms }. */
 export async function fetchAllUsersAsAdmin(adminAuthenticationKey) {
-  const response = await fetch(`${RestApiConstants.BASE_URL}/admin/users`, {
+  const response = await fetch(`${RestApiConstants.BASE_URL}/admin/users_with_plans`, {
     headers: adminHeaders(adminAuthenticationKey),
   });
   const json = await readJson(response);

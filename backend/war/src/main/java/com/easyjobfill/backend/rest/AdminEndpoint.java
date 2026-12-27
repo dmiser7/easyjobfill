@@ -95,6 +95,15 @@ public class AdminEndpoint {
     }
 
 
+    /**
+     * A paid plan counts as active by the same rule the app uses for the recruiter
+     * (UserRecruiterSubscriptionsEndpoint.executeGetUserRecruiterSubscriptionJsonObjectQuery): no failed payment, and
+     * either automatic renewal is still on, or it was turned off less than one billing period (30 or 365 days)
+     * after the plan started. Ended and failed subscriptions stay in the table, so they must be left out here.
+     */
+    private static final String ACTIVE_PLAN_CONDITION = "(" + "s.last_payment_failed_at IS NULL AND (s.automatic_renewal_canceled_at IS NULL OR " +
+                     "now() - s.created_at <= CASE s.payment_frequency::text WHEN 'yearly' THEN interval '365 days' ELSE interval '30 days' END) + ")";
+
     private static Response unauthorized(HttpServletRequest reqs, HttpHeaders hh) {
         return EndpointsResponseProcessor.createResponseFromCommonResponseBody(
                 EndpointsResponseProcessor.processClientFatalEndpointsRequestErrorAndGetCommonResponseBody(reqs, hh,
@@ -107,7 +116,7 @@ public class AdminEndpoint {
      * Each recruiter with a paid plan has "plan" (starter, basic, semi_pro, pro) and "planCanceling".
      */
     @GET
-    @Path("/users")
+    @Path("/users_with_plans")
     @Produces("application/json")
     public Response getAllUsersRequest(@Context HttpServletRequest reqs, @Context HttpHeaders hh) {
         if (!EndpointRequestAuthenticationUtils.isAdminAuthKeyValid(hh)) {
@@ -118,9 +127,10 @@ public class AdminEndpoint {
             allUsers = UsersEndpoint.executeGetAllUsersQuery(conn);
             java.util.Map<Long, String[]> plans = new java.util.HashMap<>();
             try (PreparedStatement prepStmt = conn.prepareStatement(
-                    "SELECT user_recruiter_id, type::text AS plan, " +
-                    "(automatic_renewal_canceled_at IS NOT NULL) AS canceling FROM " +
-                    DbConstants.SQL.Users.TBL_USER_RECRUITER_SUBSCRIPTION + " WHERE type::text <> 'free'");
+                    "SELECT s.user_recruiter_id, s.type::text AS plan, " +
+                    "(s.automatic_renewal_canceled_at IS NOT NULL) AS canceling FROM " +
+                    DbConstants.SQL.Users.TBL_USER_RECRUITER_SUBSCRIPTION + " s WHERE s.type::text <> 'free' AND " +
+                    ACTIVE_PLAN_CONDITION);
                  ResultSet reslSet = prepStmt.executeQuery()) {
                 while (reslSet.next()) {
                     plans.put(reslSet.getLong("user_recruiter_id"),
@@ -174,7 +184,8 @@ public class AdminEndpoint {
                      "count(*) FILTER (WHERE s.automatic_renewal_canceled_at IS NOT NULL) AS canceling " +
                      "FROM " + DbConstants.SQL.Users.TBL_USER_RECRUITER_SUBSCRIPTION + " s " +
                      "JOIN " + DbConstants.SQL.Users.TBL_USER_RECRUITER + " u ON u.id = s.user_recruiter_id " +
-                     "WHERE u.deleted_at IS NULL AND s.type::text <> 'free' GROUP BY s.type");
+                     "WHERE u.deleted_at IS NULL AND s.type::text <> 'free' AND " + ACTIVE_PLAN_CONDITION +
+                     " GROUP BY s.type");
              ResultSet reslSet = prepStmt.executeQuery()) {
             while (reslSet.next()) {
                 int n = reslSet.getInt("n");
