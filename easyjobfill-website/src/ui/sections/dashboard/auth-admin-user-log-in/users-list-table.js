@@ -5,6 +5,7 @@ import ArrowRightIcon from '@untitled-ui/icons-react/build/esm/ArrowRight';
 import Edit02Icon from '@untitled-ui/icons-react/build/esm/Edit02';
 import Trash01Icon from '@untitled-ui/icons-react/build/esm/Trash01';
 import Alert from '@mui/material/Alert';
+import Chip from '@mui/material/Chip';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -126,6 +127,7 @@ export const UsersListTable = (props) => {
               {isCompanyUser && <TableCell>Company</TableCell>}
               <TableCell>Phone Number</TableCell>
               <TableCell>Email Address</TableCell>
+              {filters.isRecruiterUsers && <TableCell>Plan</TableCell>}
               <TableCell align="right">Log In</TableCell>
               <TableCell align="right">Delete</TableCell>
             </TableRow>
@@ -163,6 +165,29 @@ export const UsersListTable = (props) => {
                   )}
                   <TableCell>{dataItem.phoneNumber}</TableCell>
                   <TableCell>{dataItem.emailAddress}</TableCell>
+                  {filters.isRecruiterUsers && (
+                    <TableCell>
+                      {dataItem.plan ? (
+                        <Chip
+                          size="small"
+                          color={dataItem.planCanceling ? 'warning' : 'success'}
+                          variant="outlined"
+                          label={
+                            ({ starter: 'Starter', basic: 'Basic', semi_pro: 'Semi-Pro', pro: 'Pro' }[
+                              dataItem.plan
+                            ] || dataItem.plan) + (dataItem.planCanceling ? ' (canceling)' : '')
+                          }
+                        />
+                      ) : (
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                        >
+                          Free
+                        </Typography>
+                      )}
+                    </TableCell>
+                  )}
                   <TableCell align="right">
                     <IconButton
                       component={RouterLink}

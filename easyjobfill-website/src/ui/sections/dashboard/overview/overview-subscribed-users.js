@@ -66,7 +66,7 @@ export const OverviewSubscribedUsers = ({ adminKey }) => {
             color="text.secondary"
             variant="body2"
           >
-            Subscribed users
+            Active paid recruiters
           </Typography>
           {loading && !stats ? (
             <Skeleton

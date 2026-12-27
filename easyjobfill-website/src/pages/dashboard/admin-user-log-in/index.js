@@ -21,6 +21,8 @@ import { paths } from 'src/paths';
 import { Layout as DashboardLayout } from 'src/ui/layouts/dashboard';
 import { UsersListFilterAndPageManagement } from 'src/ui/sections/dashboard/auth-admin-user-log-in/users-list-filter-and-page-management';
 import { UsersListTable } from 'src/ui/sections/dashboard/auth-admin-user-log-in/users-list-table';
+import { OverviewSubscribedUsers } from 'src/ui/sections/dashboard/overview/overview-subscribed-users';
+import { fetchAllUsersAsAdmin } from 'src/rest-api/new/admin-api';
 
 const DEFAULT_NUM_ROWS_PER_PAGE = 400;
 
@@ -88,9 +90,9 @@ const useAllApplicationUsersStore = (filterAndPageManagementState) => {
 
   const handleJobsGet = useCallback(async () => {
     try {
-      let allApplicationUsersArray =
-        ReduxStore.getState().ejfRequestData[RestApiConstants.RequestUris.GET_ALL_APPLICATION_USERS]
-          .allApplicationUsers;
+      let allApplicationUsersArray = ReduxStore.getState().ejfRequestData?.[
+        RestApiConstants.RequestUris.GET_ALL_APPLICATION_USERS
+      ]?.allApplicationUsers || { employees: [], recruiters: [], searchFirms: [] };
 
       let dataItemsFilteredArray = [];
       if (
@@ -197,6 +199,32 @@ const useAllApplicationUsersIds = (jobs = []) => {
 const Page = () => {
   const filterAndPageManagement = useFilterAndPageManagement();
   let jobsStore = useAllApplicationUsersStore(filterAndPageManagement.state);
+  const [statsKey, setStatsKey] = useState(0);
+  const adminKey =
+    ReduxStore.getState().ejfRequestData?.[RestApiConstants.RequestUris.LOG_IN_USER]?.user
+      ?.adminAuthenticationKey;
+
+  // Load the user list fresh from the server (the copy saved at log-in goes stale, for example after a delete).
+  const refreshUsers = useCallback(async () => {
+    if (!adminKey) return;
+    try {
+      const allApplicationUsers = await fetchAllUsersAsAdmin(adminKey);
+      ReduxStore.dispatch(
+        ReducerActions.EjfRequestData.setData(RestApiConstants.RequestUris.GET_ALL_APPLICATION_USERS, {
+          allApplicationUsers,
+        })
+      );
+      filterAndPageManagement.handleFiltersChange({ ...filterAndPageManagement.state.filters });
+    } catch (e) {
+      console.error(e);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adminKey, filterAndPageManagement.state.filters]);
+
+  useEffect(() => {
+    refreshUsers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   //let jobIds = useAllApplicationUsersIds(jobsStore.jobs);
 
   usePageView();
@@ -222,6 +250,10 @@ const Page = () => {
                 <Typography variant="h4">User Log In</Typography>
               </Stack>
             </Stack>
+            <OverviewSubscribedUsers
+              key={statsKey}
+              adminKey={adminKey}
+            />
             <Card>
               <UsersListFilterAndPageManagement
                 onFiltersChange={filterAndPageManagement.handleFiltersChange}
@@ -237,11 +269,13 @@ const Page = () => {
                 page={filterAndPageManagement.state.page}
                 rowsPerPage={filterAndPageManagement.state.rowsPerPage}
                 filters={filterAndPageManagement.state.filters}
-                onUserDeleted={() =>
+                onUserDeleted={() => {
                   filterAndPageManagement.handleFiltersChange({
                     ...filterAndPageManagement.state.filters,
-                  })
-                }
+                  });
+                  refreshUsers();
+                  setStatsKey((k) => k + 1);
+                }}
               />
             </Card>
           </Stack>
