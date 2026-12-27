@@ -103,6 +103,53 @@ public class AdminEndpoint {
     }
 
     /**
+     * The current list of users (deleted accounts left out), loaded fresh for the admin's User Log In page.
+     * Each recruiter with a paid plan has "plan" (starter, basic, semi_pro, pro) and "planCanceling".
+     */
+    @GET
+    @Path("/users")
+    @Produces("application/json")
+    public Response getAllUsersRequest(@Context HttpServletRequest reqs, @Context HttpHeaders hh) {
+        if (!EndpointRequestAuthenticationUtils.isAdminAuthKeyValid(hh)) {
+            return unauthorized(reqs, hh);
+        }
+        JSONObject allUsers;
+        try (Connection conn = SQLManager.getConnection(true)) {
+            allUsers = UsersEndpoint.executeGetAllUsersQuery(conn);
+            java.util.Map<Long, String[]> plans = new java.util.HashMap<>();
+            try (PreparedStatement prepStmt = conn.prepareStatement(
+                    "SELECT user_recruiter_id, type::text AS plan, " +
+                    "(automatic_renewal_canceled_at IS NOT NULL) AS canceling FROM " +
+                    DbConstants.SQL.Users.TBL_USER_RECRUITER_SUBSCRIPTION + " WHERE type::text <> 'free'");
+                 ResultSet reslSet = prepStmt.executeQuery()) {
+                while (reslSet.next()) {
+                    plans.put(reslSet.getLong("user_recruiter_id"),
+                            new String[] { reslSet.getString("plan"), String.valueOf(reslSet.getBoolean("canceling")) });
+                }
+            }
+            if (allUsers.has("recruiters")) {
+                org.json.JSONArray recruiters = allUsers.getJSONArray("recruiters");
+                for (int i = 0; i < recruiters.length(); i++) {
+                    JSONObject recruiter = recruiters.getJSONObject(i);
+                    String[] plan = plans.get(recruiter.optLong("id"));
+                    if (plan != null) {
+                        recruiter.put("plan", plan[0]);
+                        recruiter.put("planCanceling", Boolean.parseBoolean(plan[1]));
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            return EndpointsResponseProcessor.createResponseFromCommonResponseBody(
+                    new CommonResponseBody(new ServerFatalEndpointsRequestError(DATABASE_TRANSACTION,
+                            "Failed to execute query in AdminEndpoint.getAllUsersRequest(): {}", e.toString())));
+        }
+        JSONObject respJsonObje = new JSONObject();
+        respJsonObje.put("allApplicationUsers", allUsers);
+        respJsonObje.put("status", "OK");
+        return EndpointsResponseProcessor.createResponseWithJsonBodyAndStatusOk(respJsonObje);
+    }
+
+    /**
      * Number of recruiters with a paid plan, in total and per plan. Admin only.
      * "Canceling" counts paid users who turned off automatic renewal (still paid until the period ends).
      */

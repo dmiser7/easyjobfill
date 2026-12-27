@@ -52,3 +52,15 @@ export async function deleteUserAsAdmin(userId, accountType, cancelStripeSubscri
   }
   return json;
 }
+
+/** The current user lists, with each paid recruiter's plan. Resolves with { recruiters, employees, searchFirms }. */
+export async function fetchAllUsersAsAdmin(adminAuthenticationKey) {
+  const response = await fetch(`${RestApiConstants.BASE_URL}/admin/users`, {
+    headers: adminHeaders(adminAuthenticationKey),
+  });
+  const json = await readJson(response);
+  if (!response.ok || json.status !== 'OK') {
+    throw new Error(json?.error?.message || `Could not load users (HTTP ${response.status})`);
+  }
+  return json.allApplicationUsers;
+}
