@@ -95,16 +95,143 @@ public class AdminEndpoint {
     }
 
 
+    // ---------------------------------------------------------------------------------------------
+    // Active subscriptions come straight from Stripe: the database keeps old subscriptions and is not always told
+    // when one ends, so it can't be trusted for "who is paying right now".
+    // ---------------------------------------------------------------------------------------------
+
+    private static final java.util.Map<String, String> KNOWN_PRICE_PLANS = new java.util.HashMap<>();
+    static {
+        KNOWN_PRICE_PLANS.put("price_1Upej3LIdxfKdmgTqky42F3C", "starter");
+        KNOWN_PRICE_PLANS.put("price_1UpejsLIdxfKdmgTv11rCAw9", "starter");
+        KNOWN_PRICE_PLANS.put("price_1QNGkhLIdxfKdmgTCLtLUVdm", "basic");
+        KNOWN_PRICE_PLANS.put("price_1PS9GuLIdxfKdmgTcCWqycCs", "basic");
+        KNOWN_PRICE_PLANS.put("price_1QNGnPLIdxfKdmgTEWcIIkcO", "semi_pro");
+        KNOWN_PRICE_PLANS.put("price_1PS9HBLIdxfKdmgTvIx45tV5", "semi_pro");
+        KNOWN_PRICE_PLANS.put("price_1QNGnvLIdxfKdmgT53pUZmLU", "pro");
+        KNOWN_PRICE_PLANS.put("price_1PS9HRLIdxfKdmgT8LtbcHqA", "pro");
+    }
+    private static final java.util.Map<String, String> PRODUCT_NAME_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile java.util.List<String[]> sActiveSubsCache = null;
+    private static volatile long sActiveSubsCachedAt = 0;
+
+    /** Plan name from a Stripe price: known price IDs first, then the product's name. */
+    private static String planFromPrice(com.stripe.model.Price price) {
+        if (price == null) return "other";
+        String known = KNOWN_PRICE_PLANS.get(price.getId());
+        if (known != null) return known;
+        String productName = "";
+        try {
+            String productId = price.getProduct();
+            if (productId != null) {
+                productName = PRODUCT_NAME_CACHE.computeIfAbsent(productId, id -> {
+                    try {
+                        String n = com.stripe.model.Product.retrieve(id).getName();
+                        return n == null ? "" : n;
+                    } catch (Exception e) {
+                        return "";
+                    }
+                });
+            }
+        } catch (Exception ignored) {
+            // fall through
+        }
+        String n = productName.toLowerCase(java.util.Locale.ROOT);
+        if (n.contains("semi")) return "semi_pro";
+        if (n.contains("starter")) return "starter";
+        if (n.contains("basic")) return "basic";
+        if (n.contains("pro")) return "pro";
+        return "other";
+    }
+
     /**
-     * A paid plan counts as active by the same rule the app uses for the recruiter
-     * (UserRecruiterSubscriptionsEndpoint.executeGetUserRecruiterSubscriptionJsonObjectQuery): no failed payment, and
-     * either automatic renewal is still on, or it was turned off less than one billing period (30 or 365 days)
-     * after the plan started. Ended and failed subscriptions stay in the table, so they must be left out here.
+     * Active (and trialing) Stripe subscriptions, as rows of
+     * { subscriptionId, customerId, customerEmail (lower case), plan, cancelAtPeriodEnd ("true"/"false") }.
+     * Cached for one minute.
      */
-    private static final String ACTIVE_PLAN_CONDITION =
-            "(s.last_payment_failed_at IS NULL AND (s.automatic_renewal_canceled_at IS NULL OR " +
-            "now() - s.created_at <= CASE s.payment_frequency::text WHEN 'yearly' THEN interval '365 days' " +
-            "ELSE interval '30 days' END))";
+    private static java.util.List<String[]> loadActiveStripeSubscriptions() throws com.stripe.exception.StripeException {
+        if (sActiveSubsCache != null && System.currentTimeMillis() - sActiveSubsCachedAt < 60_000L) {
+            return sActiveSubsCache;
+        }
+        Stripe.apiKey = com.easyjobfill.backend.base.BackendConstants.SecureData.STRIPE_API_SECRET;
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        for (com.stripe.param.SubscriptionListParams.Status status : new com.stripe.param.SubscriptionListParams.Status[] {
+                com.stripe.param.SubscriptionListParams.Status.ACTIVE,
+                com.stripe.param.SubscriptionListParams.Status.TRIALING }) {
+            com.stripe.param.SubscriptionListParams params = com.stripe.param.SubscriptionListParams.builder()
+                    .setStatus(status)
+                    .setLimit(100L)
+                    .addExpand("data.customer")
+                    .build();
+            for (com.stripe.model.Subscription sub : com.stripe.model.Subscription.list(params).autoPagingIterable()) {
+                String email = "";
+                if (sub.getCustomerObject() != null && sub.getCustomerObject().getEmail() != null) {
+                    email = sub.getCustomerObject().getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+                }
+                com.stripe.model.Price price = null;
+                if (sub.getItems() != null && sub.getItems().getData() != null && !sub.getItems().getData().isEmpty()) {
+                    price = sub.getItems().getData().get(0).getPrice();
+                }
+                rows.add(new String[] {
+                        sub.getId(),
+                        sub.getCustomer(),
+                        email,
+                        planFromPrice(price),
+                        String.valueOf(Boolean.TRUE.equals(sub.getCancelAtPeriodEnd()))
+                });
+            }
+        }
+        sActiveSubsCache = rows;
+        sActiveSubsCachedAt = System.currentTimeMillis();
+        return rows;
+    }
+
+    /**
+     * Which recruiter each active Stripe subscription belongs to: by the subscription ID saved in the database, then
+     * the saved Stripe customer ID, then the email address. Returns recruiter ID -> the subscription row.
+     */
+    private static java.util.Map<Long, String[]> matchSubscriptionsToRecruiters(Connection conn,
+            java.util.List<String[]> subs) throws SQLException {
+        java.util.Map<String, Long> bySubId = new java.util.HashMap<>();
+        java.util.Map<String, Long> byCustomerId = new java.util.HashMap<>();
+        try (PreparedStatement prepStmt = conn.prepareStatement(
+                "SELECT user_recruiter_id, stripe_subscription_id, stripe_customer_id FROM " +
+                DbConstants.SQL.Users.TBL_USER_RECRUITER_SUBSCRIPTION);
+             ResultSet reslSet = prepStmt.executeQuery()) {
+            while (reslSet.next()) {
+                long id = reslSet.getLong("user_recruiter_id");
+                String subId = reslSet.getString("stripe_subscription_id");
+                String custId = reslSet.getString("stripe_customer_id");
+                if (subId != null) bySubId.put(subId, id);
+                if (custId != null) byCustomerId.put(custId, id);
+            }
+        }
+        java.util.Map<String, Long> byEmail = new java.util.HashMap<>();
+        try (PreparedStatement prepStmt = conn.prepareStatement(
+                "SELECT id, lower(trim(email_address)) AS email FROM " + DbConstants.SQL.Users.TBL_USER_RECRUITER +
+                " WHERE deleted_at IS NULL AND email_address IS NOT NULL");
+             ResultSet reslSet = prepStmt.executeQuery()) {
+            while (reslSet.next()) {
+                byEmail.put(reslSet.getString("email"), reslSet.getLong("id"));
+            }
+        }
+        java.util.Map<Long, String[]> result = new java.util.HashMap<>();
+        for (String[] sub : subs) {
+            Long id = bySubId.get(sub[0]);
+            if (id == null && sub[1] != null) id = byCustomerId.get(sub[1]);
+            if (id == null && !sub[2].isEmpty()) id = byEmail.get(sub[2]);
+            if (id != null) result.put(id, sub);
+        }
+        return result;
+    }
+
+    private static Response stripeUnavailable(Exception e) {
+        Logger.error("Admin: could not load subscriptions from Stripe: " + e);
+        return EndpointsResponseProcessor.createResponseFromCommonResponseBody(
+                new CommonResponseBody(new ServerFatalEndpointsRequestError(
+                        ServerFatalEndpointsRequestError.TYPE.ACTION_FAILED,
+                        "Could not load subscriptions from Stripe: {}", e.getMessage())));
+    }
 
     private static Response unauthorized(HttpServletRequest reqs, HttpHeaders hh) {
         return EndpointsResponseProcessor.createResponseFromCommonResponseBody(
@@ -115,7 +242,8 @@ public class AdminEndpoint {
 
     /**
      * The current list of users (deleted accounts left out), loaded fresh for the admin's User Log In page.
-     * Each recruiter with a paid plan has "plan" (starter, basic, semi_pro, pro) and "planCanceling".
+     * Each recruiter with an active Stripe subscription has "plan" (starter, basic, semi_pro, pro, other)
+     * and "planCanceling" (set to end at the end of the billing period).
      */
     @GET
     @Path("/users_with_plans")
@@ -128,16 +256,9 @@ public class AdminEndpoint {
         try (Connection conn = SQLManager.getConnection(true)) {
             allUsers = UsersEndpoint.executeGetAllUsersQuery(conn);
             java.util.Map<Long, String[]> plans = new java.util.HashMap<>();
-            try (PreparedStatement prepStmt = conn.prepareStatement(
-                    "SELECT s.user_recruiter_id, s.type::text AS plan, " +
-                    "(s.automatic_renewal_canceled_at IS NOT NULL) AS canceling FROM " +
-                    DbConstants.SQL.Users.TBL_USER_RECRUITER_SUBSCRIPTION + " s WHERE s.type::text <> 'free' AND " +
-                    ACTIVE_PLAN_CONDITION);
-                 ResultSet reslSet = prepStmt.executeQuery()) {
-                while (reslSet.next()) {
-                    plans.put(reslSet.getLong("user_recruiter_id"),
-                            new String[] { reslSet.getString("plan"), String.valueOf(reslSet.getBoolean("canceling")) });
-                }
+            for (java.util.Map.Entry<Long, String[]> entry :
+                    matchSubscriptionsToRecruiters(conn, loadActiveStripeSubscriptions()).entrySet()) {
+                plans.put(entry.getKey(), new String[] { entry.getValue()[3], entry.getValue()[4] });
             }
             if (allUsers.has("recruiters")) {
                 org.json.JSONArray recruiters = allUsers.getJSONArray("recruiters");
@@ -150,6 +271,8 @@ public class AdminEndpoint {
                     }
                 }
             }
+        } catch (com.stripe.exception.StripeException e) {
+            return stripeUnavailable(e);
         } catch (SQLException e) {
             return EndpointsResponseProcessor.createResponseFromCommonResponseBody(
                     new CommonResponseBody(new ServerFatalEndpointsRequestError(DATABASE_TRANSACTION,
@@ -162,8 +285,9 @@ public class AdminEndpoint {
     }
 
     /**
-     * Number of recruiters with a paid plan, in total and per plan. Admin only.
-     * "Canceling" counts paid users who turned off automatic renewal (still paid until the period ends).
+     * Active paid subscriptions, from Stripe: in total and per plan. Admin only.
+     * "canceling": set to end at the end of the billing period. "notLinkedToAccount": active in Stripe but not
+     * matched to a recruiter account (by subscription, Stripe customer or email address).
      */
     @GET
     @Path("/subscription_stats")
@@ -180,26 +304,27 @@ public class AdminEndpoint {
         byPlan.put("pro", 0);
         int total = 0;
         int canceling = 0;
-        try (Connection conn = SQLManager.getConnection(true);
-             PreparedStatement prepStmt = conn.prepareStatement(
-                     "SELECT s.type::text AS plan, count(*) AS n, " +
-                     "count(*) FILTER (WHERE s.automatic_renewal_canceled_at IS NOT NULL) AS canceling " +
-                     "FROM " + DbConstants.SQL.Users.TBL_USER_RECRUITER_SUBSCRIPTION + " s " +
-                     "JOIN " + DbConstants.SQL.Users.TBL_USER_RECRUITER + " u ON u.id = s.user_recruiter_id " +
-                     "WHERE u.deleted_at IS NULL AND s.type::text <> 'free' AND " + ACTIVE_PLAN_CONDITION +
-                     " GROUP BY s.type");
-             ResultSet reslSet = prepStmt.executeQuery()) {
-            while (reslSet.next()) {
-                int n = reslSet.getInt("n");
-                byPlan.put(reslSet.getString("plan"), n);
-                total += n;
-                canceling += reslSet.getInt("canceling");
+        int unmatched = 0;
+        byPlan.put("other", 0);
+        try (Connection conn = SQLManager.getConnection(true)) {
+            java.util.List<String[]> subs = loadActiveStripeSubscriptions();
+            java.util.Map<Long, String[]> matched = matchSubscriptionsToRecruiters(conn, subs);
+            java.util.Set<String> matchedSubIds = new java.util.HashSet<>();
+            for (String[] sub : matched.values()) matchedSubIds.add(sub[0]);
+            for (String[] sub : subs) {
+                total++;
+                byPlan.put(sub[3], byPlan.optInt(sub[3], 0) + 1);
+                if ("true".equals(sub[4])) canceling++;
+                if (!matchedSubIds.contains(sub[0])) unmatched++;
             }
+        } catch (com.stripe.exception.StripeException e) {
+            return stripeUnavailable(e);
         } catch (SQLException e) {
             return EndpointsResponseProcessor.createResponseFromCommonResponseBody(
                     new CommonResponseBody(new ServerFatalEndpointsRequestError(DATABASE_TRANSACTION,
                             "Failed to execute query in getSubscriptionStatsRequest(): {}", e.toString())));
         }
+        respJsonObje.put("notLinkedToAccount", unmatched);
         respJsonObje.put("totalSubscribed", total);
         respJsonObje.put("canceling", canceling);
         respJsonObje.put("byPlan", byPlan);

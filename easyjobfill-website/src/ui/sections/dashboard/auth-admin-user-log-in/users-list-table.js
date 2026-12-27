@@ -187,7 +187,7 @@ export const UsersListTable = (props) => {
                           color={dataItem.planCanceling ? 'warning' : 'success'}
                           variant="outlined"
                           label={
-                            ({ starter: 'Starter', basic: 'Basic', semi_pro: 'Semi-Pro', pro: 'Pro' }[
+                            ({ starter: 'Starter', basic: 'Basic', semi_pro: 'Semi-Pro', pro: 'Pro', other: 'Paid' }[
                               dataItem.plan
                             ] || dataItem.plan) + (dataItem.planCanceling ? ' (canceling)' : '')
                           }

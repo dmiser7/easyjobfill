@@ -66,7 +66,7 @@ export const OverviewSubscribedUsers = ({ adminKey }) => {
             color="text.secondary"
             variant="body2"
           >
-            Active paid recruiters
+            Active paid subscriptions (from Stripe)
           </Typography>
           {loading && !stats ? (
             <Skeleton
@@ -115,6 +115,13 @@ export const OverviewSubscribedUsers = ({ adminKey }) => {
               label={`${label}: ${stats.byPlan?.[key] ?? 0}`}
             />
           ))}
+          {stats.byPlan?.other > 0 && (
+            <Chip
+              size="small"
+              variant="outlined"
+              label={`Other: ${stats.byPlan.other}`}
+            />
+          )}
           {stats.canceling > 0 && (
             <Typography
               variant="caption"
@@ -122,6 +129,15 @@ export const OverviewSubscribedUsers = ({ adminKey }) => {
               sx={{ ml: 1 }}
             >
               {stats.canceling} set to cancel at the end of their billing period
+            </Typography>
+          )}
+          {stats.notLinkedToAccount > 0 && (
+            <Typography
+              variant="caption"
+              color="warning.main"
+              sx={{ ml: 1 }}
+            >
+              {stats.notLinkedToAccount} not linked to a recruiter account (no matching email)
             </Typography>
           )}
         </Stack>
