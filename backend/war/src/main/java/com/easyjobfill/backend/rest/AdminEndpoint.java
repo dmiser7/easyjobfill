@@ -101,8 +101,10 @@ public class AdminEndpoint {
      * either automatic renewal is still on, or it was turned off less than one billing period (30 or 365 days)
      * after the plan started. Ended and failed subscriptions stay in the table, so they must be left out here.
      */
-    private static final String ACTIVE_PLAN_CONDITION = "(" + "s.last_payment_failed_at IS NULL AND (s.automatic_renewal_canceled_at IS NULL OR " +
-                     "now() - s.created_at <= CASE s.payment_frequency::text WHEN 'yearly' THEN interval '365 days' ELSE interval '30 days' END) + ")";
+    private static final String ACTIVE_PLAN_CONDITION =
+            "(s.last_payment_failed_at IS NULL AND (s.automatic_renewal_canceled_at IS NULL OR " +
+            "now() - s.created_at <= CASE s.payment_frequency::text WHEN 'yearly' THEN interval '365 days' " +
+            "ELSE interval '30 days' END))";
 
     private static Response unauthorized(HttpServletRequest reqs, HttpHeaders hh) {
         return EndpointsResponseProcessor.createResponseFromCommonResponseBody(
