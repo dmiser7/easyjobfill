@@ -253,6 +253,7 @@ const Page = () => {
             <OverviewSubscribedUsers
               key={statsKey}
               adminKey={adminKey}
+              onSynced={refreshUsers}
             />
             <Card>
               <UsersListFilterAndPageManagement

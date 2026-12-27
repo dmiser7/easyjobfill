@@ -14,6 +14,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
 import { fetchSubscriptionStats } from 'src/rest-api/new/admin-api';
+import { StripeSyncButton } from './stripe-sync-dialog';
 
 const PLAN_LABELS = [
   ['starter', 'Starter'],
@@ -23,7 +24,7 @@ const PLAN_LABELS = [
 ];
 
 /** Admin only: how many recruiters have a paid plan right now. */
-export const OverviewSubscribedUsers = ({ adminKey }) => {
+export const OverviewSubscribedUsers = ({ adminKey, onSynced }) => {
   const [stats, setStats] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -66,7 +67,7 @@ export const OverviewSubscribedUsers = ({ adminKey }) => {
             color="text.secondary"
             variant="body2"
           >
-            Active paid recruiters
+            Active paid subscriptions (from Stripe)
           </Typography>
           {loading && !stats ? (
             <Skeleton
@@ -85,6 +86,13 @@ export const OverviewSubscribedUsers = ({ adminKey }) => {
             <Typography variant="h3">{stats.totalSubscribed}</Typography>
           )}
         </Box>
+        <StripeSyncButton
+          adminKey={adminKey}
+          onSynced={() => {
+            load();
+            onSynced?.();
+          }}
+        />
         <Tooltip title="Refresh">
           <span>
             <IconButton
@@ -115,6 +123,13 @@ export const OverviewSubscribedUsers = ({ adminKey }) => {
               label={`${label}: ${stats.byPlan?.[key] ?? 0}`}
             />
           ))}
+          {stats.byPlan?.other > 0 && (
+            <Chip
+              size="small"
+              variant="outlined"
+              label={`Other: ${stats.byPlan.other}`}
+            />
+          )}
           {stats.canceling > 0 && (
             <Typography
               variant="caption"
@@ -122,6 +137,15 @@ export const OverviewSubscribedUsers = ({ adminKey }) => {
               sx={{ ml: 1 }}
             >
               {stats.canceling} set to cancel at the end of their billing period
+            </Typography>
+          )}
+          {stats.notLinkedToAccount > 0 && (
+            <Typography
+              variant="caption"
+              color="warning.main"
+              sx={{ ml: 1 }}
+            >
+              {stats.notLinkedToAccount} not linked to a recruiter account (no matching email)
             </Typography>
           )}
         </Stack>
@@ -132,4 +156,5 @@ export const OverviewSubscribedUsers = ({ adminKey }) => {
 
 OverviewSubscribedUsers.propTypes = {
   adminKey: PropTypes.string,
+  onSynced: PropTypes.func,
 };

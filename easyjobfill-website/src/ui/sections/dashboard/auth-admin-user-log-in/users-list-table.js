@@ -59,6 +59,27 @@ export const UsersListTable = (props) => {
   const [cancelStripe, setCancelStripe] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const removeFromSavedList = (user) => {
+    // Take the user out of the saved list so it disappears right away.
+    const stored =
+      ReduxStore.getState().ejfRequestData?.[RestApiConstants.RequestUris.GET_ALL_APPLICATION_USERS]
+        ?.allApplicationUsers || {};
+    const without = (list) => (list || []).filter((u) => u.id !== user.id);
+    ReduxStore.dispatch(
+      ReducerActions.EjfRequestData.setData(RestApiConstants.RequestUris.GET_ALL_APPLICATION_USERS, {
+        allApplicationUsers: {
+          ...stored,
+          recruiters: user.accountType === 'recruiter' ? without(stored.recruiters) : stored.recruiters,
+          employees: user.accountType === 'employee' ? without(stored.employees) : stored.employees,
+          searchFirms:
+            user.accountType !== 'recruiter' && user.accountType !== 'employee'
+              ? without(stored.searchFirms)
+              : stored.searchFirms,
+        },
+      })
+    );
+  };
+
   const handleConfirmDelete = async () => {
     if (!userToDelete || isDeleting) return;
     const adminKey =
@@ -76,24 +97,7 @@ export const UsersListTable = (props) => {
         userToDelete.accountType === 'recruiter' && cancelStripe,
         adminKey
       );
-      // Take the user out of the saved list so it disappears right away.
-      const stored =
-        ReduxStore.getState().ejfRequestData?.[RestApiConstants.RequestUris.GET_ALL_APPLICATION_USERS]
-          ?.allApplicationUsers || {};
-      const without = (list) => (list || []).filter((u) => u.id !== userToDelete.id);
-      ReduxStore.dispatch(
-        ReducerActions.EjfRequestData.setData(RestApiConstants.RequestUris.GET_ALL_APPLICATION_USERS, {
-          allApplicationUsers: {
-            ...stored,
-            recruiters: userToDelete.accountType === 'recruiter' ? without(stored.recruiters) : stored.recruiters,
-            employees: userToDelete.accountType === 'employee' ? without(stored.employees) : stored.employees,
-            searchFirms:
-              userToDelete.accountType !== 'recruiter' && userToDelete.accountType !== 'employee'
-                ? without(stored.searchFirms)
-                : stored.searchFirms,
-          },
-        })
-      );
+      removeFromSavedList(userToDelete);
       const name = `${userToDelete.firstName} ${userToDelete.lastName}`;
       if (result.stripeMessage && result.hadPaidSubscription && !result.stripeSubscriptionCanceled) {
         toast(`${name}'s account was deleted. ${result.stripeMessage}`, { duration: 10000 });
@@ -103,7 +107,17 @@ export const UsersListTable = (props) => {
       setUserToDelete(null);
       onUserDeleted();
     } catch (e) {
-      toast.error(e.message || 'The account could not be deleted.');
+      if (/already deleted/i.test(e.message || '')) {
+        // Deleted earlier: just take it off the list.
+        removeFromSavedList(userToDelete);
+        toast.success(
+          `${userToDelete.firstName} ${userToDelete.lastName}'s account was already deleted. It has been removed from the list.`
+        );
+        setUserToDelete(null);
+        onUserDeleted();
+      } else {
+        toast.error(e.message || 'The account could not be deleted.');
+      }
     } finally {
       setIsDeleting(false);
     }
@@ -173,7 +187,7 @@ export const UsersListTable = (props) => {
                           color={dataItem.planCanceling ? 'warning' : 'success'}
                           variant="outlined"
                           label={
-                            ({ starter: 'Starter', basic: 'Basic', semi_pro: 'Semi-Pro', pro: 'Pro' }[
+                            ({ starter: 'Starter', basic: 'Basic', semi_pro: 'Semi-Pro', pro: 'Pro', other: 'Paid' }[
                               dataItem.plan
                             ] || dataItem.plan) + (dataItem.planCanceling ? ' (canceling)' : '')
                           }
