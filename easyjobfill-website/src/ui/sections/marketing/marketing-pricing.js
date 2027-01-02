@@ -300,6 +300,13 @@ export const MarketingPricing = () => {
             );
           })}
         </Grid>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{ display: 'block', textAlign: 'center', mt: 4, maxWidth: 760, mx: 'auto', lineHeight: 1.6 }}
+        >
+          Commission is your plan's percentage of easyJOBFILL's share of each placement fee (usually 50% on agency jobs, 100% on direct-employer jobs). Earnings shown are examples, not a promise of income. Each job page shows its own client fee and easyJOBFILL's share.
+        </Typography>
       </Container>
     </Box>
   );

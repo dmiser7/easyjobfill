@@ -24,14 +24,16 @@ const audiences = [
     eyebrow: 'For independent recruiters',
     title: "I'm a recruiter",
     description:
-      'Browse active job listings, submit candidates, and earn up to 85% commission. Free training and onboarding so you can start placing fast.',
+      "Browse active job listings, submit candidates, and earn up to 85% of easyJOBFILL's share of each placement fee. Free training and onboarding so you can start placing fast.",
     bullets: [
       'Access to vetted active job listings',
-      'Up to 85% commission on placements',
+      "Up to 85% of easyJOBFILL's fee share on placements",
       'Free training, onboarding, and direct support',
     ],
     cta: 'Get started',
     href: `${paths.auth.register}?accountType=recruiter`,
+    secondaryCta: 'Watch the 2-minute demo',
+    secondaryHref: '/recruiters',
     primary: true,
   },
   {
@@ -275,6 +277,17 @@ export const MarketingAudiences = () => (
                     >
                       {audience.cta}
                     </Button>
+                    {audience.secondaryHref && (
+                      <Button
+                        component={RouterLink}
+                        href={audience.secondaryHref}
+                        color="primary"
+                        fullWidth
+                        sx={{ mt: 1, fontWeight: 600 }}
+                      >
+                        {audience.secondaryCta}
+                      </Button>
+                    )}
                   </Box>
                 </CardContent>
               </Card>

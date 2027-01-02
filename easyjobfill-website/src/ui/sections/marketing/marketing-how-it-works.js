@@ -13,16 +13,16 @@ const steps = [
   {
     number: '01',
     icon: SearchMdIcon,
-    title: 'Browse open jobs',
+    title: 'Find open jobs',
     description:
-      'Filter by industry, seniority, and pay range. See the full role context before you spend a minute sourcing.',
+      'Search every open role, then open a job to see the pay, location, client fee, relocation and sponsorship before you spend a minute sourcing.',
   },
   {
     number: '02',
     icon: SendIcon,
     title: 'Submit candidates',
     description:
-      'Use our submission template or your own format. Pre-screening keeps client trust high and feedback fast.',
+      'Add the resume and your interview notes, using our Interview Notes template or your own. Pre-screening keeps client trust high and feedback fast.',
   },
   {
     number: '03',

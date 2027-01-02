@@ -8,6 +8,7 @@ import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
+import { trackEvent } from 'src/utils/new/signup-attribution';
 import { InterviewNotesForm } from 'src/ui/sections/dashboard/interview-notes/interview-notes-form';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -722,6 +723,7 @@ export const CandidateEditForm = (props) => {
                     newCandidate,
                     (success, responseBodyJson, userMessage) => {
                       if (success) {
+                        trackEvent('candidate_submitted');
                         EjfApi.makeGetJobsWithinLastNDaysRequestAsync(
                           365,
                           (success, responseBodyJson, userMessage) => {

@@ -39,6 +39,7 @@ import { Layout as AuthLayout } from 'src/ui/layouts/auth/classic-layout';
 import { paths } from 'src/paths';
 import { RestApiConstants } from 'src/rest-api/new';
 
+import { getAttribution, trackEvent } from 'src/utils/new/signup-attribution';
 const initialValues = {
   submit: null,
 };
@@ -250,6 +251,11 @@ const Page = () => {
         emailAddress: fieldValueEmailAddress,
       },
     };
+    // Where this visitor first came from, for the admin's sign-up numbers.
+    const signupSource = getAttribution();
+    if (signupSource) {
+      requestObject.signupSource = signupSource;
+    }
     if (showCompanyFields) {
       requestObject.company = {
         name:
@@ -267,6 +273,7 @@ const Page = () => {
       (success, responseBodyJson, userMessage) => {
         if (success && typeof responseBodyJson !== 'undefined') {
           setStatusWasCreateAccountRequestSuccessful(true);
+          trackEvent('sign_up', { accountType: accountTypeFrmtd });
           setGeneralInfoDialogMessage('Account created successfully.');
         } else {
           setGeneralInfoDialogMessage('Failed to create account: ' + userMessage);

@@ -16,10 +16,11 @@ const sections = [
   {
     title: 'Product',
     items: [
-      { title: 'Audiences', href: '#audiences' },
-      { title: 'How it works', href: '#how-it-works' },
-      { title: 'Team', href: '#team' },
-      { title: 'Pricing', href: '#pricing' },
+      { title: 'Audiences', href: '/#audiences' },
+      { title: 'How it works', href: '/#how-it-works' },
+      { title: 'Team', href: '/#team' },
+      { title: 'Pricing', href: '/#pricing' },
+      { title: 'For recruiters', href: '/recruiters' },
     ],
   },
   {

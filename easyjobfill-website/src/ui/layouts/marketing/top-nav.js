@@ -13,10 +13,11 @@ import { RouterLink } from 'src/ui/components/router-link';
 import { paths } from 'src/paths';
 
 const navItems = [
-  { title: 'Audiences', href: '#audiences' },
-  { title: 'How it works', href: '#how-it-works' },
-  { title: 'Team', href: '#team' },
-  { title: 'Pricing', href: '#pricing' },
+  { title: 'Audiences', href: '/#audiences' },
+  { title: 'How it works', href: '/#how-it-works' },
+  { title: 'Team', href: '/#team' },
+  { title: 'Pricing', href: '/#pricing' },
+  { title: 'For recruiters', href: '/recruiters' },
 ];
 
 const TOP_NAV_HEIGHT = 64;
