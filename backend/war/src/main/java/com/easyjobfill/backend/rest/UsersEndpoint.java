@@ -465,6 +465,36 @@ public class UsersEndpoint {
     // TODO: Create a single @PUT user method by making it allow an options user password as a query parameter.
 
     /**
+     * Where a new user first came from (sent by the website at sign-up), for the admin's sign-up numbers.
+     * Saved on its own connection and never allowed to fail the sign-up.
+     */
+    private static void saveSignupAttribution(long userId, User.AccountType accountType, JSONObject source) {
+        if (source == null) {
+            return;
+        }
+        try (Connection conn = SQLManager.getConnection(true);
+             PreparedStatement prepStmt = conn.prepareStatement(
+                     "INSERT INTO users.signup_attribution (user_id, account_type, source, campaign, landing_path, referrer)" +
+                     " VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, account_type) DO NOTHING")) {
+            prepStmt.setLong(1, userId);
+            prepStmt.setString(2, accountType.name().toLowerCase());
+            prepStmt.setString(3, clipText(source.optString("source", "direct"), 120));
+            prepStmt.setString(4, clipText(source.optString("campaign", ""), 120));
+            prepStmt.setString(5, clipText(source.optString("landingPath", ""), 300));
+            prepStmt.setString(6, clipText(source.optString("referrer", ""), 300));
+            prepStmt.executeUpdate();
+        } catch (Exception e) {
+            LOGGER.warn("Could not save sign-up source for user " + userId + ": " + e);
+        }
+    }
+
+    private static String clipText(String value, int max) {
+        if (value == null) return "";
+        String v = value.trim();
+        return v.length() > max ? v.substring(0, max) : v;
+    }
+
+    /**
      * Add and log in a user and get user log in data.
      */
     @POST @Path("/{userAccountType: (recruiter|employee|search_firm)}")
@@ -576,6 +606,7 @@ public class UsersEndpoint {
             }
 
             conn.commit();
+            saveSignupAttribution(userId, userAccountType, requestBodyJsonObject.optJSONObject("signupSource"));
             return EndpointsResponseProcessor.createResponseWithJsonBodyAndStatusOk(rootJsonObje);
         } catch (SQLException | IllegalStateException e) {
             return EndpointsResponseProcessor.createResponseFromCommonResponseBody(

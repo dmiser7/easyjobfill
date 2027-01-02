@@ -80,3 +80,15 @@ export async function syncPlansFromStripe(adminAuthenticationKey, apply) {
   }
   return json;
 }
+
+/** Recruiter funnel for the last `days` days (0 = all time). */
+export async function fetchRecruiterFunnel(adminAuthenticationKey, days) {
+  const response = await fetch(`${RestApiConstants.BASE_URL}/admin/recruiter_funnel?days=${days}`, {
+    headers: adminHeaders(adminAuthenticationKey),
+  });
+  const json = await readJson(response);
+  if (!response.ok || json.status !== 'OK') {
+    throw new Error(json?.error?.message || `Could not load the funnel (HTTP ${response.status})`);
+  }
+  return json;
+}

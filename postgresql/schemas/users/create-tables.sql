@@ -156,3 +156,15 @@ BEFORE DELETE ON users.user_search_firm
 FOR EACH ROW EXECUTE PROCEDURE process_before_delete_on_user_search_firm_operations();
 
 \ir functions.sql
+
+-- Where a new user first came from (see postgresql/migrations/2027-01-signup-attribution.sql)
+CREATE TABLE IF NOT EXISTS users.signup_attribution (
+    user_id bigint NOT NULL,
+    account_type varchar(20) NOT NULL,
+    source varchar(120),
+    campaign varchar(120),
+    landing_path varchar(300),
+    referrer varchar(300),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, account_type)
+);

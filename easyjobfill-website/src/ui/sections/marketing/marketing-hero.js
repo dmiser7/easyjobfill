@@ -3,6 +3,7 @@ import Building04Icon from '@untitled-ui/icons-react/build/esm/Building04';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Link from '@mui/material/Link';
 import Card from '@mui/material/Card';
 import Container from '@mui/material/Container';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -188,7 +189,21 @@ export const MarketingHero = () => (
               variant="caption"
               sx={{ color: 'text.secondary', pt: 1 }}
             >
-              Plans from $25/month · Free training · Up to 85% commission
+              Plans from $25/month · Free training · Up to 85% commission*
+            </Typography>
+            <Typography
+              variant="caption"
+              sx={{ color: 'text.secondary', display: 'block', maxWidth: 520, lineHeight: 1.5 }}
+            >
+              *Commission is your plan's percentage of easyJOBFILL's share of each placement fee (usually 50% on agency jobs, 100% on direct-employer jobs). Earnings shown are examples, not a promise of income. {' '}
+              <Link
+                component={RouterLink}
+                href="/recruiters"
+                underline="always"
+                sx={{ color: 'primary.main', fontWeight: 600 }}
+              >
+                Watch the 2-minute recruiter demo
+              </Link>
             </Typography>
           </Stack>
         </Grid>
@@ -304,13 +319,19 @@ export const MarketingHero = () => (
                 variant="caption"
                 sx={{ color: 'inherit', opacity: 0.85, fontWeight: 600 }}
               >
-                EXAMPLE PLACEMENT
+                EXAMPLE ONLY
               </Typography>
               <Typography
                 variant="h6"
                 sx={{ color: 'inherit', fontWeight: 700 }}
               >
-                $24,500 commission
+                $8,500 commission
+              </Typography>
+              <Typography
+                variant="caption"
+                sx={{ color: 'inherit', opacity: 0.85, display: 'block' }}
+              >
+                Pro plan, $20,000 agency placement fee
               </Typography>
             </Box>
           </Box>

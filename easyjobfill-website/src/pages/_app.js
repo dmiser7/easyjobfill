@@ -31,6 +31,7 @@ import { Toaster } from 'src/ui/components/toaster';
 import { gtmConfig } from 'src/config';
 import { SettingsConsumer, SettingsProvider } from 'src/ui/contexts/settings';
 import { useAnalytics } from 'src/ui/hooks/use-analytics';
+import { captureAttribution } from 'src/utils/new/signup-attribution';
 import { useNprogress } from 'src/ui/hooks/use-nprogress';
 // import { store } from 'src/database/old';
 import ReduxStore from 'src/database/new/redux-store';
@@ -51,6 +52,9 @@ const CustomApp = (props) => {
   ];
 
   useAnalytics(gtmConfig);
+  useEffect(() => {
+    captureAttribution();
+  }, []);
   useNprogress();
 
   useEffect(() => {

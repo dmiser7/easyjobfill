@@ -645,4 +645,119 @@ public class AdminEndpoint {
         respJsonObje.put("status", "OK");
         return EndpointsResponseProcessor.createResponseWithJsonBodyAndStatusOk(respJsonObje);
     }
+
+    /**
+     * Recruiter funnel for the admin: sign-ups (and where they came from), paid plans and first candidate submissions,
+     * for the last N days (days=0 means all time).
+     *   signups                 recruiters who created an account
+     *   signupsBySource         those sign-ups by first source (utm_source / ref / referring site / direct)
+     *   signupsFromRecruitersPage  sign-ups whose first page was /recruiters
+     *   signupsNowPaid          of those sign-ups, how many have an active Stripe subscription now
+     *   signupsWithSubmission   of those sign-ups, how many have submitted at least one candidate
+     *   newPaidPlans            Stripe subscriptions started in the period (any status), and how many are still active
+     *   firstSubmissions        recruiters whose first-ever candidate submission was in the period
+     */
+    @GET
+    @Path("/recruiter_funnel")
+    @Produces("application/json")
+    public Response getRecruiterFunnelRequest(@Context HttpServletRequest reqs, @Context HttpHeaders hh,
+                                              @QueryParam("days") int days) {
+        if (!EndpointRequestAuthenticationUtils.isAdminAuthKeyValid(hh)) {
+            return unauthorized(reqs, hh);
+        }
+        if (days < 0 || days > 3650) {
+            days = 30;
+        }
+        long sinceMs = days == 0 ? 0L : System.currentTimeMillis() - days * 24L * 60L * 60L * 1000L;
+        Timestamp since = new Timestamp(sinceMs);
+        JSONObject resp = new JSONObject();
+        resp.put("days", days);
+
+        java.util.Set<Long> windowSignups = new java.util.HashSet<>();
+        try (Connection conn = SQLManager.getConnection(true)) {
+            try (PreparedStatement prepStmt = conn.prepareStatement(
+                    "SELECT id FROM " + DbConstants.SQL.Users.TBL_USER_RECRUITER + " WHERE created_at >= ?")) {
+                prepStmt.setTimestamp(1, since);
+                try (ResultSet reslSet = prepStmt.executeQuery()) {
+                    while (reslSet.next()) windowSignups.add(reslSet.getLong("id"));
+                }
+            }
+            resp.put("signups", windowSignups.size());
+
+            // By source. The attribution table may not exist yet (before its migration): then report nothing.
+            org.json.JSONArray bySource = new org.json.JSONArray();
+            int fromRecruitersPage = 0;
+            try (PreparedStatement prepStmt = conn.prepareStatement(
+                    "SELECT coalesce(nullif(a.source, ''), 'not recorded') AS source, count(*) AS n, " +
+                    "count(*) FILTER (WHERE a.landing_path = '/recruiters') AS from_page " +
+                    "FROM " + DbConstants.SQL.Users.TBL_USER_RECRUITER + " u " +
+                    "LEFT JOIN users.signup_attribution a ON a.user_id = u.id AND a.account_type = 'recruiter' " +
+                    "WHERE u.created_at >= ? GROUP BY 1 ORDER BY 2 DESC LIMIT 15")) {
+                prepStmt.setTimestamp(1, since);
+                try (ResultSet reslSet = prepStmt.executeQuery()) {
+                    while (reslSet.next()) {
+                        JSONObject row = new JSONObject();
+                        row.put("source", reslSet.getString("source"));
+                        row.put("count", reslSet.getInt("n"));
+                        bySource.put(row);
+                        fromRecruitersPage += reslSet.getInt("from_page");
+                    }
+                }
+            } catch (SQLException e) {
+                resp.put("sourceTrackingNote", "Sign-up sources aren't available yet (database update not run).");
+            }
+            resp.put("signupsBySource", bySource);
+            resp.put("signupsFromRecruitersPage", fromRecruitersPage);
+
+            // Submissions.
+            int firstSubmissions = 0;
+            int signupsWithSubmission = 0;
+            try (PreparedStatement prepStmt = conn.prepareStatement(
+                    "SELECT submitted_by_user_recruiter_id AS rid, min(created_at) AS first_at " +
+                    "FROM candidates.candidate WHERE submitted_by_user_recruiter_id IS NOT NULL GROUP BY 1");
+                 ResultSet reslSet = prepStmt.executeQuery()) {
+                while (reslSet.next()) {
+                    Timestamp firstAt = reslSet.getTimestamp("first_at");
+                    if (firstAt != null && !firstAt.before(since)) firstSubmissions++;
+                    if (windowSignups.contains(reslSet.getLong("rid"))) signupsWithSubmission++;
+                }
+            }
+            resp.put("firstSubmissions", firstSubmissions);
+            resp.put("signupsWithSubmission", signupsWithSubmission);
+
+            // Paid plans, from Stripe.
+            try {
+                java.util.Map<Long, StripeSub> activeByRecruiter = matchSubscriptionsToRecruiters(conn, loadActiveStripeSubscriptions());
+                int signupsNowPaid = 0;
+                for (Long id : windowSignups) if (activeByRecruiter.containsKey(id)) signupsNowPaid++;
+                resp.put("signupsNowPaid", signupsNowPaid);
+
+                Stripe.apiKey = com.easyjobfill.backend.base.BackendConstants.SecureData.STRIPE_API_SECRET;
+                com.stripe.param.SubscriptionListParams.Builder params = com.stripe.param.SubscriptionListParams.builder()
+                        .setStatus(com.stripe.param.SubscriptionListParams.Status.ALL)
+                        .setLimit(100L);
+                if (days > 0) {
+                    params.setCreated(com.stripe.param.SubscriptionListParams.Created.builder()
+                            .setGte(sinceMs / 1000L).build());
+                }
+                int newPaid = 0;
+                int newPaidStillActive = 0;
+                for (com.stripe.model.Subscription sub :
+                        com.stripe.model.Subscription.list(params.build()).autoPagingIterable()) {
+                    newPaid++;
+                    if ("active".equals(sub.getStatus()) || "trialing".equals(sub.getStatus())) newPaidStillActive++;
+                }
+                resp.put("newPaidPlans", newPaid);
+                resp.put("newPaidPlansStillActive", newPaidStillActive);
+            } catch (com.stripe.exception.StripeException e) {
+                resp.put("stripeError", "Couldn't load paid plans from Stripe: " + e.getMessage());
+            }
+        } catch (SQLException e) {
+            return EndpointsResponseProcessor.createResponseFromCommonResponseBody(
+                    new CommonResponseBody(new ServerFatalEndpointsRequestError(DATABASE_TRANSACTION,
+                            "Failed to build the recruiter funnel: {}", e.toString())));
+        }
+        resp.put("status", "OK");
+        return EndpointsResponseProcessor.createResponseWithJsonBodyAndStatusOk(resp);
+    }
 }
